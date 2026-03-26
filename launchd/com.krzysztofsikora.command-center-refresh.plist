@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.krzysztofsikora.command-center-refresh</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>-c</string>
+        <string>cd /Users/krzysztofsikora/command-center &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/parse-emails.ts --inbox=1 &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/parse-transcripts.ts &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/import-news.ts</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/Users/krzysztofsikora/command-center</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <key>RunAtLoad</key>
+    <true/>
+
+    <key>ThrottleInterval</key>
+    <integer>15</integer>
+
+    <key>StandardOutPath</key>
+    <string>/Users/krzysztofsikora/command-center/logs/refresh-stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/Users/krzysztofsikora/command-center/logs/refresh-stderr.log</string>
+</dict>
+</plist>

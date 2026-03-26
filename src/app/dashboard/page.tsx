@@ -1,0 +1,116 @@
+import { TasksPanel } from "@/components/panels/tasks";
+import { getTasks } from "@/components/panels/tasks/actions";
+import { NewsFeedPanel } from "@/components/panels/news-feed";
+import { getNewsItems } from "@/components/panels/news-feed/actions";
+import { MeetingsPanel } from "@/components/panels/meetings";
+import { getMeetings } from "@/components/panels/meetings/actions";
+import { WorkloadPanel } from "@/components/panels/workload";
+import { NotesPanel } from "@/components/panels/notes";
+import { getNotes } from "@/components/panels/notes/actions";
+
+interface DashboardPageProps {
+  searchParams: Promise<{ view?: string; client?: string }>;
+}
+
+export default async function DashboardPage({
+  searchParams,
+}: DashboardPageProps) {
+  const { view, client } = await searchParams;
+
+  let tasks;
+  let tasksError: string | null = null;
+  try {
+    tasks = await getTasks();
+  } catch {
+    tasks = [];
+    tasksError = "Could not load tasks from database";
+  }
+
+  let newsItems;
+  let newsError: string | null = null;
+  try {
+    newsItems = await getNewsItems();
+  } catch {
+    newsItems = [];
+    newsError = "Could not load news from database";
+  }
+
+  let meetingsData;
+  let meetingsError: string | null = null;
+  try {
+    meetingsData = await getMeetings();
+  } catch {
+    meetingsData = [];
+    meetingsError = "Could not load meetings from database";
+  }
+
+  let notesData;
+  let notesError: string | null = null;
+  try {
+    notesData = await getNotes();
+  } catch {
+    notesData = [];
+    notesError = "Could not load notes from database";
+  }
+
+  const greeting = getGreeting();
+
+  return (
+    <div className="space-y-5">
+      <header>
+        <h1 className="text-xl font-semibold tracking-tight">
+          {greeting}
+        </h1>
+        <p className="text-sm text-muted-foreground mt-0.5">
+          {view
+            ? `Viewing by ${view}${client ? ` — ${client}` : ""}`
+            : "Here\u2019s what\u2019s happening across your projects."}
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
+        <div id="tasks" className="lg:col-span-2 xl:col-span-2 scroll-mt-5">
+          <TasksPanel
+            tasks={tasks}
+            error={tasksError}
+            initialView={view}
+            initialClient={client}
+          />
+        </div>
+
+        <div id="meetings" className="row-span-2 scroll-mt-5">
+          <MeetingsPanel
+            meetings={meetingsData}
+            tasks={tasks}
+            error={meetingsError}
+            initialView={view}
+            initialClient={client}
+          />
+        </div>
+
+        <div id="news" className="scroll-mt-5">
+          <NewsFeedPanel items={newsItems} error={newsError} initialView={view} />
+        </div>
+
+        <div id="workload" className="scroll-mt-5">
+          <WorkloadPanel
+            tasks={tasks}
+            error={tasksError}
+            initialClient={client}
+          />
+        </div>
+
+        <div id="notes" className="lg:col-span-2 xl:col-span-3 scroll-mt-5">
+          <NotesPanel notes={notesData} error={notesError} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function getGreeting(): string {
+  const hour = new Date().getHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}

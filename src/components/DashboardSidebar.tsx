@@ -1,0 +1,133 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import {
+  LayoutDashboard,
+  Building2,
+  ArrowUpDown,
+  CalendarClock,
+  CheckSquare,
+  CalendarDays,
+  Newspaper,
+  BarChart3,
+  StickyNote,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const views = [
+  {
+    label: "Overview",
+    href: "/dashboard",
+    view: undefined,
+    icon: LayoutDashboard,
+  },
+  {
+    label: "By Client",
+    href: "/dashboard?view=client",
+    view: "client",
+    icon: Building2,
+  },
+  {
+    label: "By Priority",
+    href: "/dashboard?view=priority",
+    view: "priority",
+    icon: ArrowUpDown,
+  },
+  {
+    label: "Today",
+    href: "/dashboard?view=today",
+    view: "today",
+    icon: CalendarClock,
+  },
+] as const;
+
+const panels = [
+  { label: "Tasks", hash: "#tasks", icon: CheckSquare },
+  { label: "Meetings", hash: "#meetings", icon: CalendarDays },
+  { label: "News Feed", hash: "#news", icon: Newspaper },
+  { label: "Workload", hash: "#workload", icon: BarChart3 },
+  { label: "Notes", hash: "#notes", icon: StickyNote },
+] as const;
+
+export function DashboardSidebar() {
+  const searchParams = useSearchParams();
+  const currentView = searchParams.get("view");
+
+  return (
+    <aside className="w-60 shrink-0 border-r border-sidebar-border bg-sidebar flex flex-col">
+      <div className="px-5 py-5">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+            <span className="text-primary-foreground font-bold text-sm">
+              CC
+            </span>
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-sidebar-foreground tracking-tight">
+              Command Center
+            </h2>
+            <p className="text-[10px] text-muted-foreground font-mono uppercase tracking-widest">
+              Dashboard
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-3 mb-2">
+        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-2">
+          Views
+        </p>
+      </div>
+
+      <nav className="flex flex-col gap-0.5 px-3">
+        {views.map(({ label, href, view, icon: Icon }) => {
+          const isActive = currentView === (view ?? null);
+          return (
+            <Link
+              key={label}
+              href={href}
+              className={cn(
+                "flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-primary font-medium"
+                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+              )}
+            >
+              <Icon className="w-4 h-4 shrink-0" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+
+      <div className="px-3 mt-5 mb-2">
+        <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider px-2">
+          Panels
+        </p>
+      </div>
+
+      <nav className="flex flex-col gap-0.5 px-3 flex-1">
+        {panels.map(({ label, hash, icon: Icon }) => (
+          <a
+            key={label}
+            href={hash}
+            className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors"
+          >
+            <Icon className="w-3.5 h-3.5 shrink-0" />
+            {label}
+          </a>
+        ))}
+      </nav>
+
+      <div className="px-5 py-4 border-t border-sidebar-border">
+        <div className="flex items-center gap-2">
+          <div className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
+          <span className="text-[11px] text-muted-foreground font-mono">
+            All systems online
+          </span>
+        </div>
+      </div>
+    </aside>
+  );
+}
