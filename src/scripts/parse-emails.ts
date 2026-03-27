@@ -137,35 +137,6 @@ async function fetchEmails(
     logger: false,
   });
 
-  // Gmail advertises AUTH=OAUTHBEARER but only supports XOAUTH2.
-  // Intercept capabilities so OAUTHBEARER is never visible, forcing the XOAUTH2 path.
-  if (config.authType === "oauth2") {
-    const obj = client as unknown as Record<string, unknown>;
-    let realCaps: Map<string, unknown> = obj.capabilities as Map<string, unknown>;
-
-    function wrapCaps(caps: Map<string, unknown>): Map<string, unknown> {
-      return new Proxy(caps, {
-        get(target, prop) {
-          if (prop === "has") {
-            return (key: string) => {
-              if (key === "AUTH=OAUTHBEARER") return false;
-              return target.has(key);
-            };
-          }
-          const val = Reflect.get(target, prop);
-          return typeof val === "function" ? val.bind(target) : val;
-        },
-      });
-    }
-
-    Object.defineProperty(obj, "capabilities", {
-      get() { return realCaps; },
-      set(newCaps: Map<string, unknown>) { realCaps = wrapCaps(newCaps); },
-      configurable: true,
-    });
-    realCaps = wrapCaps(realCaps);
-  }
-
   const emails: FetchedEmail[] = [];
   const since = new Date();
   since.setDate(since.getDate() - daysBack);
@@ -208,7 +179,21 @@ async function fetchEmails(
 
     await client.logout();
   } catch (error) {
-    console.error(`Failed to fetch from ${config.host}:`, error);
+    console.error(`Failed to fetch from ${config.host}:`);
+    const err = error as Record<string, unknown>;
+    if (err.authenticationFailed) {
+      console.error("  Authentication failed.");
+      if (err.oauthError) {
+        console.error("  OAuth error from server:", err.oauthError);
+      }
+      console.error(
+        "  Check: 1) EMAIL_2_USER matches the OAuth-authorized account",
+        "\n         2) Gmail API is enabled in the Google Cloud project",
+        "\n         3) Re-run 'npm run oauth:setup' if needed",
+      );
+    } else {
+      console.error(" ", error);
+    }
     try {
       await client.logout();
     } catch {

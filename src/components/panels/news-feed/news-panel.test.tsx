@@ -84,7 +84,8 @@ describe("NewsFeedPanel", () => {
       expect(
         screen.getByText("React 19 brings compiler optimizations."),
       ).toBeInTheDocument();
-      expect(screen.getByText("Mar 26, 2026")).toBeInTheDocument();
+      const expectedDate = new Date(`${today}T10:00:00.000Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      expect(screen.getByText(expectedDate)).toBeInTheDocument();
     });
 
     it("renders title as a link when url is present", () => {

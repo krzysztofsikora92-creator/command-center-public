@@ -7,16 +7,22 @@ const dbPath = path.join(process.cwd(), "command-center.db");
 const sqlite = new Database(dbPath);
 const db = drizzle(sqlite);
 
+function localISOString(d: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.000`;
+}
+
 function daysFromNow(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString();
+  return localISOString(d);
 }
 
 function dateOnly(days: number): string {
   const d = new Date();
   d.setDate(d.getDate() + days);
-  return d.toISOString().split("T")[0];
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
 async function seed() {
@@ -297,6 +303,22 @@ async function seed() {
   console.log("Seeding news items...");
   db.insert(newsItems)
     .values([
+      {
+        title: "Anthropic Launches Claude Code General Availability",
+        source: "TechCrunch",
+        url: "https://example.com/claude-code-ga",
+        summary:
+          "Anthropic announces general availability of Claude Code, its agentic coding tool, with expanded IDE integrations and MCP support.",
+        scrapedAt: daysFromNow(0),
+      },
+      {
+        title: "Deno 2.3 Ships with Native Package.json Support",
+        source: "Hacker News",
+        url: "https://example.com/deno-2-3",
+        summary:
+          "Deno 2.3 adds seamless package.json compatibility, making migration from Node.js projects nearly zero-config.",
+        scrapedAt: daysFromNow(0),
+      },
       {
         title: "React 19 Stable Release Brings Compiler Optimizations",
         source: "TechCrunch",

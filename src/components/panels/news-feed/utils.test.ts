@@ -2,9 +2,13 @@ import { describe, it, expect } from "vitest";
 import { filterNewsItems, formatScrapedDate } from "./utils";
 import type { NewsItem, NewsFilters } from "./types";
 
-const today = new Date().toISOString().split("T")[0];
-const yesterday = new Date(Date.now() - 86400000).toISOString().split("T")[0];
-const twoDaysAgo = new Date(Date.now() - 172800000).toISOString().split("T")[0];
+function localDateStr(date: Date): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+const today = localDateStr(new Date());
+const yesterday = localDateStr(new Date(Date.now() - 86400000));
+const twoDaysAgo = localDateStr(new Date(Date.now() - 172800000));
 
 function makeNewsItem(overrides: Partial<NewsItem> = {}): NewsItem {
   return {
