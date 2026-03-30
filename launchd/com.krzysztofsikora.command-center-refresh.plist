@@ -9,7 +9,7 @@
     <array>
         <string>/bin/bash</string>
         <string>-c</string>
-        <string>/Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-emails.ts --inbox=1 &amp;&amp; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-transcripts.ts &amp;&amp; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/import-news.ts</string>
+        <string>/Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-emails.ts --inbox=1; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-transcripts.ts; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/import-news.ts</string>
     </array>
 
     <key>WorkingDirectory</key>
