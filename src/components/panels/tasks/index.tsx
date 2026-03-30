@@ -71,6 +71,7 @@ interface TasksPanelProps {
   error?: string | null;
   initialView?: string;
   initialClient?: string;
+  fullPage?: boolean;
 }
 
 export function TasksPanel({
@@ -79,6 +80,7 @@ export function TasksPanel({
   error,
   initialView,
   initialClient,
+  fullPage,
 }: TasksPanelProps) {
   const [filters, setFilters] = useState<TaskFilters>({
     client: initialClient ?? null,
@@ -105,8 +107,8 @@ export function TasksPanel({
   const viewSorted =
     initialView === "priority" ? sortByPriority(filtered) : filtered;
   const sorted = sortCol ? sortTasks(viewSorted, sortCol, sortDir) : viewSorted;
-  const displayed = expanded ? sorted : sorted.slice(0, MAX_VISIBLE);
-  const hasMore = sorted.length > MAX_VISIBLE;
+  const displayed = fullPage ? sorted : (expanded ? sorted : sorted.slice(0, MAX_VISIBLE));
+  const hasMore = !fullPage && sorted.length > MAX_VISIBLE;
 
   const clients = [
     ...new Set(localTasks.map((t) => t.client).filter(Boolean)),
@@ -130,6 +132,7 @@ export function TasksPanel({
       accent="amber"
       loading={loading}
       error={error}
+      fullPage={fullPage}
       actions={
         <Button
           size="xs"
