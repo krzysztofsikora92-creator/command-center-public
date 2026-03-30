@@ -14,6 +14,7 @@ interface NewsFeedPanelProps {
   loading?: boolean;
   error?: string | null;
   initialView?: string;
+  fullPage?: boolean;
 }
 
 export function NewsFeedPanel({
@@ -21,6 +22,7 @@ export function NewsFeedPanel({
   loading,
   error,
   initialView,
+  fullPage,
 }: NewsFeedPanelProps) {
   const [filters, setFilters] = useState<NewsFilters>({
     source: null,
@@ -30,14 +32,14 @@ export function NewsFeedPanel({
 
   const [expanded, setExpanded] = useState(false);
   const allFiltered = filterNewsItems(items, filters, initialView);
-  const displayed = expanded ? allFiltered : allFiltered.slice(0, MAX_VISIBLE);
-  const hasMore = allFiltered.length > MAX_VISIBLE;
+  const displayed = fullPage ? allFiltered : (expanded ? allFiltered : allFiltered.slice(0, MAX_VISIBLE));
+  const hasMore = !fullPage && allFiltered.length > MAX_VISIBLE;
   const sources = [
     ...new Set(items.map((n) => n.source).filter(Boolean)),
   ] as string[];
 
   return (
-    <PanelShell title="News Feed" accent="indigo" loading={loading} error={error}>
+    <PanelShell title="News Feed" accent="indigo" loading={loading} error={error} fullPage={fullPage}>
       {items.length === 0 && !loading && !error ? (
         <p className="text-sm text-muted-foreground">No news items found.</p>
       ) : (
