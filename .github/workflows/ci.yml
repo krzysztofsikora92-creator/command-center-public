@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test
+        run: npm run test
+
+      - name: Build
+        run: npm run build
+        env:
+          # Build requires these to be set — use dummy values since
+          # there's no real DB or email in CI
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY || 'ci-placeholder' }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY || 'ci-placeholder' }}
+          EMAIL_1_HOST: imap.gmail.com
+          EMAIL_1_PORT: "993"
+          EMAIL_1_USER: ci@example.com
+          EMAIL_1_PASSWORD: ci-placeholder
