@@ -26,6 +26,7 @@ interface WorkloadPanelProps {
   loading?: boolean;
   error?: string | null;
   initialClient?: string;
+  fullPage?: boolean;
 }
 
 const PRIORITY_COLORS = ["#ef6461", "#e8a226", "#6366f1"];
@@ -47,6 +48,7 @@ export function WorkloadPanel({
   loading,
   error,
   initialClient,
+  fullPage,
 }: WorkloadPanelProps) {
   const filtered = initialClient
     ? tasks.filter((t) => t.client === initialClient)
@@ -57,7 +59,7 @@ export function WorkloadPanel({
   const byStatus = aggregateByStatus(filtered);
 
   return (
-    <PanelShell title="Workload Overview" accent="violet" loading={loading} error={error}>
+    <PanelShell title="Workload Overview" accent="violet" loading={loading} error={error} fullPage={fullPage}>
       {filtered.length === 0 && !loading && !error ? (
         <p className="text-sm text-muted-foreground">
           No workload data available.
@@ -66,14 +68,14 @@ export function WorkloadPanel({
         <div className="space-y-5">
           {!initialClient && (
             <ChartSection title="By Client">
-              <ClientBarChart data={byClient} />
+              <ClientBarChart data={byClient} height={fullPage ? 320 : 160} />
             </ChartSection>
           )}
           <ChartSection title="By Priority">
-            <PriorityDonutChart data={byPriority} />
+            <PriorityDonutChart data={byPriority} fullPage={fullPage} />
           </ChartSection>
           <ChartSection title="By Status">
-            <StatusBarChart data={byStatus} />
+            <StatusBarChart data={byStatus} height={fullPage ? 320 : 120} />
           </ChartSection>
         </div>
       )}
@@ -98,9 +100,9 @@ function ChartSection({
   );
 }
 
-function ClientBarChart({ data }: { data: ChartDatum[] }) {
+function ClientBarChart({ data, height = 160 }: { data: ChartDatum[]; height?: number }) {
   return (
-    <ResponsiveContainer width="100%" height={160}>
+    <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ left: 60 }}>
         <XAxis
           type="number"
@@ -131,9 +133,9 @@ function ClientBarChart({ data }: { data: ChartDatum[] }) {
   );
 }
 
-function PriorityDonutChart({ data }: { data: ChartDatum[] }) {
+function PriorityDonutChart({ data, fullPage }: { data: ChartDatum[]; fullPage?: boolean }) {
   return (
-    <ResponsiveContainer width="100%" height={160}>
+    <ResponsiveContainer width="100%" height={fullPage ? 320 : 160}>
       <PieChart>
         <Pie
           data={data}
@@ -141,8 +143,8 @@ function PriorityDonutChart({ data }: { data: ChartDatum[] }) {
           nameKey="name"
           cx="50%"
           cy="50%"
-          innerRadius={40}
-          outerRadius={65}
+          innerRadius={fullPage ? 65 : 40}
+          outerRadius={fullPage ? 100 : 65}
           paddingAngle={3}
           strokeWidth={0}
         >
@@ -161,9 +163,9 @@ function PriorityDonutChart({ data }: { data: ChartDatum[] }) {
   );
 }
 
-function StatusBarChart({ data }: { data: ChartDatum[] }) {
+function StatusBarChart({ data, height = 120 }: { data: ChartDatum[]; height?: number }) {
   return (
-    <ResponsiveContainer width="100%" height={120}>
+    <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} layout="vertical" margin={{ left: 60 }}>
         <XAxis
           type="number"
