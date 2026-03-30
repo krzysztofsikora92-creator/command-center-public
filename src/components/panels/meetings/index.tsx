@@ -30,6 +30,7 @@ interface MeetingsPanelProps {
   error?: string | null;
   initialView?: string;
   initialClient?: string;
+  fullPage?: boolean;
 }
 
 export function MeetingsPanel({
@@ -39,6 +40,7 @@ export function MeetingsPanel({
   error,
   initialView,
   initialClient,
+  fullPage,
 }: MeetingsPanelProps) {
   const [listExpanded, setListExpanded] = useState(false);
   const [selectedMeeting, setSelectedMeeting] = useState<Meeting | null>(null);
@@ -47,8 +49,8 @@ export function MeetingsPanel({
     view: initialView,
   });
   const sorted = sortByDate(filtered);
-  const displayed = listExpanded ? sorted : sorted.slice(0, MAX_VISIBLE);
-  const hasMore = sorted.length > MAX_VISIBLE;
+  const displayed = fullPage ? sorted : (listExpanded ? sorted : sorted.slice(0, MAX_VISIBLE));
+  const hasMore = !fullPage && sorted.length > MAX_VISIBLE;
 
   function getTasksForMeeting(meeting: Meeting): Task[] {
     if (!meeting.transcriptPath) return [];
@@ -63,6 +65,7 @@ export function MeetingsPanel({
       accent="emerald"
       loading={loading}
       error={error}
+      fullPage={fullPage}
     >
       {meetings.length === 0 && !loading && !error ? (
         <p className="text-sm text-muted-foreground">No meetings found.</p>
