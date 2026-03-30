@@ -10,6 +10,7 @@ interface PanelShellProps {
   error?: string | null;
   actions?: ReactNode;
   children?: ReactNode;
+  fullPage?: boolean;
 }
 
 export function PanelShell({
@@ -19,12 +20,14 @@ export function PanelShell({
   error,
   actions,
   children,
+  fullPage,
 }: PanelShellProps) {
   return (
     <PanelErrorBoundary title={title}>
       <div
         className={cn(
-          "bg-card rounded-xl border border-border h-full flex flex-col",
+          "bg-card rounded-xl border border-border flex flex-col",
+          fullPage ? "min-h-0" : "h-full",
           `panel-accent-${accent}`,
         )}
       >
@@ -32,7 +35,7 @@ export function PanelShell({
           <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
           {actions}
         </div>
-        <div className="px-4 py-3 flex-1 overflow-auto">
+        <div className={cn("px-4 py-3 flex-1", !fullPage && "overflow-auto")}>
           {loading ? (
             <PanelSkeleton />
           ) : error ? (
