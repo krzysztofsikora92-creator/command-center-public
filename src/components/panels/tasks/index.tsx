@@ -14,6 +14,7 @@ import {
   Building2,
   Tag,
   Inbox,
+  RefreshCw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -263,6 +264,14 @@ const PRIORITY_DOT: Record<string, string> = {
   low: "bg-muted-foreground/40",
 };
 
+const RECURRENCE_LABELS: Record<string, string> = {
+  weekly: "weekly",
+  biweekly: "biweekly",
+  monthly: "monthly",
+};
+
+const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
 const STATUS_LABELS: Record<string, string> = {
   todo: "To do",
   in_progress: "In Progress",
@@ -378,7 +387,15 @@ function TaskTable({
                     : "text-foreground",
                 )}
               >
-                {task.title}
+                <span className="flex items-center gap-1.5 flex-wrap">
+                  {task.title}
+                  {task.recurrence && task.recurrence !== "none" && (
+                    <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
+                      <RefreshCw className="w-2.5 h-2.5" />
+                      {RECURRENCE_LABELS[task.recurrence]}
+                    </span>
+                  )}
+                </span>
               </td>
               <td className="py-2 pr-3 text-muted-foreground">
                 {task.client ?? "\u2014"}
@@ -527,6 +544,18 @@ function TaskDetailDialog({ task, onClose, onMarkDone }: TaskDetailDialogProps) 
             label="Due date"
             value={formatDueDate(task.dueDate)}
           />
+          {task.recurrence && task.recurrence !== "none" && (
+            <DetailField
+              icon={<RefreshCw className="w-3.5 h-3.5" />}
+              label="Repeats"
+              value={
+                task.recurrenceDayOfWeek !== null &&
+                task.recurrenceDayOfWeek !== undefined
+                  ? `${RECURRENCE_LABELS[task.recurrence]} on ${DAY_NAMES[task.recurrenceDayOfWeek]}s`
+                  : RECURRENCE_LABELS[task.recurrence]
+              }
+            />
+          )}
           <DetailField
             icon={<Inbox className="w-3.5 h-3.5" />}
             label="Source"
@@ -613,6 +642,12 @@ interface CreateTaskDialogProps {
 
 function CreateTaskDialog({ onClose, clients }: CreateTaskDialogProps) {
   const [submitting, setSubmitting] = useState(false);
+  const [recurrence, setRecurrence] = useState<
+    "none" | "weekly" | "biweekly" | "monthly"
+  >("none");
+  const [recurrenceDayOfWeek, setRecurrenceDayOfWeek] = useState<number>(1); // Monday default
+
+  const showDayPicker = recurrence === "weekly" || recurrence === "biweekly";
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -634,6 +669,8 @@ function CreateTaskDialog({ onClose, clients }: CreateTaskDialogProps) {
             | "meeting"
             | "manual") || undefined,
         dueDate: (form.get("dueDate") as string) || undefined,
+        recurrence,
+        recurrenceDayOfWeek: showDayPicker ? recurrenceDayOfWeek : undefined,
       });
       onClose();
     } catch {
@@ -651,7 +688,7 @@ function CreateTaskDialog({ onClose, clients }: CreateTaskDialogProps) {
         className="fixed inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
       />
-      <div className="relative z-50 w-full max-w-md rounded-xl bg-card border border-border p-5">
+      <div className="relative z-50 w-full max-w-md rounded-xl bg-card border border-border p-5 max-h-[90vh] overflow-y-auto">
         <h2 className="text-sm font-semibold mb-4">Create Task</h2>
         <form onSubmit={handleSubmit} className="space-y-3">
           <div>
@@ -739,9 +776,56 @@ function CreateTaskDialog({ onClose, clients }: CreateTaskDialogProps) {
               </select>
             </div>
           </div>
+
+          {/* Recurrence */}
+          <div>
+            <label htmlFor="task-recurrence" className="text-xs font-medium">
+              Repeats
+            </label>
+            <select
+              id="task-recurrence"
+              className={FORM_SELECT_CLASS}
+              value={recurrence}
+              onChange={(e) =>
+                setRecurrence(
+                  e.target.value as "none" | "weekly" | "biweekly" | "monthly",
+                )
+              }
+            >
+              <option value="none">Does not repeat</option>
+              <option value="weekly">Weekly</option>
+              <option value="biweekly">Biweekly (every 2 weeks)</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </div>
+
+          {/* Day-of-week picker for weekly / biweekly */}
+          {showDayPicker && (
+            <div>
+              <p className="text-xs font-medium mb-1.5">Day of week</p>
+              <div className="flex gap-1">
+                {DAY_NAMES.map((day, i) => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => setRecurrenceDayOfWeek(i)}
+                    className={cn(
+                      "flex-1 py-1 rounded text-[11px] font-mono transition-colors border",
+                      recurrenceDayOfWeek === i
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground",
+                    )}
+                  >
+                    {day}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div>
             <label htmlFor="task-due-date" className="text-xs font-medium">
-              Due Date
+              Due Date{showDayPicker && " (optional — auto-set from day above)"}
             </label>
             <input
               id="task-due-date"
@@ -750,6 +834,7 @@ function CreateTaskDialog({ onClose, clients }: CreateTaskDialogProps) {
               className={FORM_INPUT_CLASS}
             />
           </div>
+
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               Cancel

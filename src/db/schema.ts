@@ -12,6 +12,10 @@ export const tasks = sqliteTable("tasks", {
   }),
   sourceRef: text("source_ref"),
   dueDate: text("due_date"),
+  recurrence: text("recurrence", {
+    enum: ["none", "weekly", "biweekly", "monthly"],
+  }),
+  recurrenceDayOfWeek: integer("recurrence_day_of_week"),
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });

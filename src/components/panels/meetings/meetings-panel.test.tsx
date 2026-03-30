@@ -62,6 +62,8 @@ const sampleTasks = [
     source: "meeting" as const,
     sourceRef: "notion-page-1",
     dueDate: null,
+    recurrence: null,
+    recurrenceDayOfWeek: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },

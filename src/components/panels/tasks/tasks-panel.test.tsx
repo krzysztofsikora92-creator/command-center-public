@@ -19,6 +19,8 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     source: "manual",
     sourceRef: null,
     dueDate: today,
+    recurrence: null,
+    recurrenceDayOfWeek: null,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
     ...overrides,

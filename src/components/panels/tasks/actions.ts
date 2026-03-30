@@ -19,15 +19,92 @@ export async function getTasks(): Promise<Task[]> {
   }
 }
 
+// ── Recurrence helpers ──
+
+type Recurrence = "weekly" | "biweekly" | "monthly";
+
+/**
+ * Returns the next ISO date string (YYYY-MM-DD) for a given recurrence rule.
+ * For weekly/biweekly the target weekday (0=Sun … 6=Sat) is used.
+ */
+function calcNextDueDate(
+  recurrence: Recurrence,
+  dayOfWeek: number | null,
+  currentDueDate: string | null,
+): string {
+  const base = currentDueDate
+    ? new Date(currentDueDate + "T00:00:00")
+    : new Date();
+
+  const next = new Date(base);
+
+  if (recurrence === "weekly") {
+    if (dayOfWeek !== null) {
+      const diff = ((dayOfWeek - next.getDay() + 7) % 7) || 7;
+      next.setDate(next.getDate() + diff);
+    } else {
+      next.setDate(next.getDate() + 7);
+    }
+  } else if (recurrence === "biweekly") {
+    if (dayOfWeek !== null) {
+      const diff = ((dayOfWeek - next.getDay() + 7) % 7) || 7;
+      next.setDate(next.getDate() + diff + 7);
+    } else {
+      next.setDate(next.getDate() + 14);
+    }
+  } else if (recurrence === "monthly") {
+    next.setMonth(next.getMonth() + 1);
+  }
+
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, "0")}-${String(next.getDate()).padStart(2, "0")}`;
+}
+
 export async function updateTaskStatus(
   id: number,
   status: "todo" | "in_progress" | "done",
 ): Promise<void> {
   try {
+    const now = new Date().toISOString();
+
+    const task = db.select().from(tasks).where(eq(tasks.id, id)).get() as
+      | Task
+      | undefined;
+
     db.update(tasks)
-      .set({ status, updatedAt: new Date().toISOString() })
+      .set({ status, updatedAt: now })
       .where(eq(tasks.id, id))
       .run();
+
+    // Spawn next instance when a recurring task is completed
+    if (
+      status === "done" &&
+      task &&
+      task.recurrence &&
+      task.recurrence !== "none"
+    ) {
+      const nextDue = calcNextDueDate(
+        task.recurrence as Recurrence,
+        task.recurrenceDayOfWeek,
+        task.dueDate,
+      );
+
+      db.insert(tasks)
+        .values({
+          title: task.title,
+          description: task.description,
+          client: task.client,
+          priority: task.priority,
+          status: "todo",
+          source: task.source,
+          sourceRef: task.sourceRef,
+          dueDate: nextDue,
+          recurrence: task.recurrence,
+          recurrenceDayOfWeek: task.recurrenceDayOfWeek,
+          createdAt: now,
+          updatedAt: now,
+        })
+        .run();
+    }
   } catch (error) {
     console.error("Failed to update task status:", error);
     throw new Error("Could not update task status");
@@ -42,6 +119,8 @@ interface CreateTaskInput {
   status?: "todo" | "in_progress" | "done";
   source?: "email_inbox_1" | "email_inbox_2" | "meeting" | "manual";
   dueDate?: string;
+  recurrence?: "none" | "weekly" | "biweekly" | "monthly";
+  recurrenceDayOfWeek?: number;
 }
 
 export async function createTask(
@@ -49,6 +128,27 @@ export async function createTask(
 ): Promise<{ id: number }> {
   try {
     const now = new Date().toISOString();
+
+    const recurrence =
+      input.recurrence && input.recurrence !== "none"
+        ? input.recurrence
+        : null;
+
+    // Auto-calculate the first due date when a weekday is specified but no date given
+    let dueDate = input.dueDate ?? null;
+    if (
+      recurrence &&
+      recurrence !== "monthly" &&
+      input.recurrenceDayOfWeek !== undefined &&
+      !dueDate
+    ) {
+      dueDate = calcNextDueDate(
+        recurrence as Recurrence,
+        input.recurrenceDayOfWeek,
+        null,
+      );
+    }
+
     const result = db
       .insert(tasks)
       .values({
@@ -58,7 +158,9 @@ export async function createTask(
         priority: input.priority ?? null,
         status: input.status ?? "todo",
         source: input.source ?? "manual",
-        dueDate: input.dueDate ?? null,
+        dueDate,
+        recurrence,
+        recurrenceDayOfWeek: input.recurrenceDayOfWeek ?? null,
         createdAt: now,
         updatedAt: now,
       })

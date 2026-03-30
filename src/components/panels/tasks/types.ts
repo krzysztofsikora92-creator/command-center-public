@@ -8,6 +8,8 @@ export interface Task {
   source: "email_inbox_1" | "email_inbox_2" | "meeting" | "manual" | null;
   sourceRef: string | null;
   dueDate: string | null;
+  recurrence: "none" | "weekly" | "biweekly" | "monthly" | null;
+  recurrenceDayOfWeek: number | null;
   createdAt: string | null;
   updatedAt: string | null;
 }

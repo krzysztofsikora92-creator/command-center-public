@@ -364,12 +364,6 @@ function MeetingTaskRow({
                 </span>
               </>
             )}
-            {task.owner && (
-              <>
-                <span className="text-border">&middot;</span>
-                <span>{task.owner}</span>
-              </>
-            )}
           </div>
           {task.description && (
             <p className="mt-1 text-xs text-muted-foreground line-clamp-2">

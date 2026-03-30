@@ -17,6 +17,8 @@ function makeTask(overrides: Partial<Task> = {}): Task {
     source: "manual",
     sourceRef: null,
     dueDate: null,
+    recurrence: null,
+    recurrenceDayOfWeek: null,
     createdAt: null,
     updatedAt: null,
     ...overrides,
