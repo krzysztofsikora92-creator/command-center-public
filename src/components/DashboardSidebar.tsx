@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Building2,
@@ -43,16 +43,17 @@ const views = [
 ] as const;
 
 const panels = [
-  { label: "Tasks", hash: "#tasks", icon: CheckSquare },
-  { label: "Meetings", hash: "#meetings", icon: CalendarDays },
-  { label: "News Feed", hash: "#news", icon: Newspaper },
-  { label: "Workload", hash: "#workload", icon: BarChart3 },
-  { label: "Notes", hash: "#notes", icon: StickyNote },
+  { label: "Tasks",     href: "/dashboard/tasks",    icon: CheckSquare },
+  { label: "Meetings",  href: "/dashboard/meetings",  icon: CalendarDays },
+  { label: "News Feed", href: "/dashboard/news",      icon: Newspaper },
+  { label: "Workload",  href: "/dashboard/workload",  icon: BarChart3 },
+  { label: "Notes",     href: "/dashboard/notes",     icon: StickyNote },
 ] as const;
 
 export function DashboardSidebar() {
   const searchParams = useSearchParams();
   const currentView = searchParams.get("view");
+  const pathname = usePathname();
 
   return (
     <aside className="w-60 shrink-0 border-r border-sidebar-border bg-sidebar flex flex-col">
@@ -108,16 +109,24 @@ export function DashboardSidebar() {
       </div>
 
       <nav className="flex flex-col gap-0.5 px-3 flex-1">
-        {panels.map(({ label, hash, icon: Icon }) => (
-          <a
-            key={label}
-            href={hash}
-            className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground transition-colors"
-          >
-            <Icon className="w-3.5 h-3.5 shrink-0" />
-            {label}
-          </a>
-        ))}
+        {panels.map(({ label, href, icon: Icon }) => {
+          const isActive = pathname === href;
+          return (
+            <Link
+              key={label}
+              href={href}
+              className={cn(
+                "flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-[13px] transition-colors",
+                isActive
+                  ? "bg-sidebar-accent text-primary font-medium"
+                  : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+              )}
+            >
+              <Icon className="w-3.5 h-3.5 shrink-0" />
+              {label}
+            </Link>
+          );
+        })}
       </nav>
 
       <div className="px-5 py-4 border-t border-sidebar-border">
