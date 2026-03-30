@@ -15,6 +15,9 @@ import {
   Tag,
   Inbox,
   RefreshCw,
+  Mail,
+  MessageSquare,
+  FileText,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -294,6 +297,13 @@ const STATUS_COLORS: Record<string, string> = {
   done: "text-emerald",
 };
 
+function SourceIcon({ source }: { source: Task["source"] }) {
+  const label = formatSource(source);
+  if (source === "meeting") return <MessageSquare className="w-4 h-4 text-muted-foreground" title={label} />;
+  if (source?.startsWith("email")) return <Mail className="w-4 h-4 text-muted-foreground" title={label} />;
+  return <FileText className="w-4 h-4 text-muted-foreground" title={label} />;
+}
+
 interface TaskTableProps {
   tasks: Task[];
   onMarkDone: (task: Task) => void;
@@ -446,8 +456,8 @@ function TaskTable({
                   return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
                 })()}
               </td>
-              <td className="py-2 pr-4 text-muted-foreground">
-                {formatSource(task.source)}
+              <td className="py-2 pr-4">
+                <SourceIcon source={task.source} />
               </td>
             </tr>
           ))}
