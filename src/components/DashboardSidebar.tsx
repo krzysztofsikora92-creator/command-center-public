@@ -15,6 +15,19 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+function formatSyncLabel(iso: string | null | undefined): { label: string; color: string } {
+  if (!iso) return { label: "Sync status unknown", color: "bg-muted-foreground/40" };
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  const hrs = Math.floor(mins / 60);
+  let label: string;
+  if (mins < 60) label = `Synced ${mins} min ago`;
+  else if (hrs < 24) label = `Synced ${hrs}h ago`;
+  else label = `Synced ${Math.floor(hrs/24)}d ago`;
+  const color = mins < 45 ? "bg-emerald" : mins < 120 ? "bg-amber" : "bg-coral";
+  return { label, color };
+}
+
 const views = [
   {
     label: "Overview",
@@ -50,10 +63,15 @@ const panels = [
   { label: "Notes",     href: "/dashboard/notes",     icon: StickyNote },
 ] as const;
 
-export function DashboardSidebar() {
+interface DashboardSidebarProps {
+  lastRefresh?: string | null;
+}
+
+export function DashboardSidebar({ lastRefresh }: DashboardSidebarProps) {
   const searchParams = useSearchParams();
   const currentView = searchParams.get("view");
   const pathname = usePathname();
+  const { label: syncLabel, color: syncColor } = formatSyncLabel(lastRefresh);
 
   return (
     <aside className="w-60 shrink-0 border-r border-sidebar-border bg-sidebar flex flex-col">
@@ -131,10 +149,8 @@ export function DashboardSidebar() {
 
       <div className="px-5 py-4 border-t border-sidebar-border">
         <div className="flex items-center gap-2">
-          <div className="w-2 h-2 rounded-full bg-emerald animate-pulse" />
-          <span className="text-[11px] text-muted-foreground font-mono">
-            All systems online
-          </span>
+          <div className={cn("w-2 h-2 rounded-full shrink-0", syncColor)} />
+          <span className="text-[11px] text-muted-foreground font-mono">{syncLabel}</span>
         </div>
       </div>
     </aside>
