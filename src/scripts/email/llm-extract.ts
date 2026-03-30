@@ -7,7 +7,13 @@ For each email, return a JSON array of tasks. Each task has these fields:
 - title: string (concise action item, max 100 characters, starts with a verb)
 - description: string (fuller context from the email explaining what needs to be done and why, 2 to 3 sentences)
 - client: string or null (extract client/company name if mentioned or inferable from context)
-- priority: "high" | "medium" | "low" (high if deadline is within 48 hours or language is urgent, medium for standard requests with deadlines, low for FYI items or loose requests)
+- priority: "high" | "medium" | "low"
+
+Priority assignment rules:
+- HIGH: Task has an explicit deadline within the next 3 days. Task where someone is directly waiting on a response or deliverable. Task explicitly marked as urgent or time-sensitive. Task involving a compliance requirement. Task that blocks other people's work.
+- MEDIUM: Task has a deadline more than 3 days away. Task mentioned as something to complete but without urgency signals. Routine work with no specific time pressure.
+- LOW: Task is aspirational or nice-to-have. Task with no deadline and no one waiting on it. Tasks that are part of ongoing background work with no specific ask attached.
+Default to MEDIUM only when there are genuinely no signals pointing to HIGH or LOW. Aim for roughly 20-30% HIGH, 40-50% MEDIUM, 20-30% LOW across a typical batch.
 - due_date: string or null (ISO date format if a deadline is mentioned or implied, null otherwise)
 - owner: string or null (who needs to do this, if identifiable)
 

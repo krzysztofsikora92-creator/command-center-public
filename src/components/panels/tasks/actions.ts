@@ -5,6 +5,7 @@ import { tasks } from "@/db/schema";
 import { desc, eq, ne } from "drizzle-orm";
 import type { Task } from "./types";
 
+
 export async function getTasks(): Promise<Task[]> {
   try {
     const rows = await db
@@ -121,6 +122,32 @@ interface CreateTaskInput {
   dueDate?: string;
   recurrence?: "none" | "weekly" | "biweekly" | "monthly";
   recurrenceDayOfWeek?: number;
+}
+
+export async function recalculatePriorities(): Promise<{ updated: number }> {
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  const in3Days = new Date(now); in3Days.setDate(now.getDate()+3);
+  const in3DaysStr = `${in3Days.getFullYear()}-${String(in3Days.getMonth()+1).padStart(2,'0')}-${String(in3Days.getDate()).padStart(2,'0')}`;
+  const in7Days = new Date(now); in7Days.setDate(now.getDate()+7);
+  const in7DaysStr = `${in7Days.getFullYear()}-${String(in7Days.getMonth()+1).padStart(2,'0')}-${String(in7Days.getDate()).padStart(2,'0')}`;
+
+  const todoTasks = db.select().from(tasks).where(eq(tasks.status, 'todo')).all() as Task[];
+  let updated = 0;
+  const nowIso = now.toISOString();
+
+  for (const task of todoTasks) {
+    let newPriority: 'high' | 'medium' | 'low' | null = task.priority;
+    if (task.dueDate) {
+      if (task.dueDate <= in3DaysStr) newPriority = 'high';
+      else if (task.dueDate <= in7DaysStr) newPriority = 'medium';
+    }
+    if (newPriority !== task.priority) {
+      db.update(tasks).set({ priority: newPriority, updatedAt: nowIso }).where(eq(tasks.id, task.id)).run();
+      updated++;
+    }
+  }
+  return { updated };
 }
 
 export async function createTask(

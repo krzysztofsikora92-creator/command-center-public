@@ -16,6 +16,12 @@ Return a JSON object with two fields:
 - description: string (fuller context from the transcript explaining what needs to be done and why, 2 to 3 sentences)
 - client: string or null
 - priority: "high" | "medium" | "low"
+
+Priority assignment rules:
+- HIGH: Task has an explicit deadline within the next 3 days. Task where someone is directly waiting on a response or deliverable. Task explicitly marked as urgent or time-sensitive. Task involving a compliance requirement. Task that blocks other people's work.
+- MEDIUM: Task has a deadline more than 3 days away. Task mentioned as something to complete but without urgency signals. Routine work with no specific time pressure.
+- LOW: Task is aspirational or nice-to-have. Task with no deadline and no one waiting on it. Tasks that are part of ongoing background work with no specific ask attached.
+Default to MEDIUM only when there are genuinely no signals pointing to HIGH or LOW. Aim for roughly 20-30% HIGH, 40-50% MEDIUM, 20-30% LOW across a typical batch.
 - due_date: string or null (ISO date format, inferred from phrases like "by Friday", "next week". Use the meeting date as reference.)
 - owner: string or null (the specific person who must do this task)
 
