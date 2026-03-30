@@ -2,12 +2,16 @@
 
 import { db } from "@/db";
 import { tasks } from "@/db/schema";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, ne } from "drizzle-orm";
 import type { Task } from "./types";
 
 export async function getTasks(): Promise<Task[]> {
   try {
-    const rows = await db.select().from(tasks).orderBy(desc(tasks.createdAt));
+    const rows = await db
+      .select()
+      .from(tasks)
+      .where(ne(tasks.status, "done"))
+      .orderBy(desc(tasks.createdAt));
     return rows as Task[];
   } catch (error) {
     console.error("Failed to fetch tasks:", error);
