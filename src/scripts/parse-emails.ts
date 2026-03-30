@@ -151,13 +151,14 @@ async function fetchEmails(
         { source: true, envelope: true },
       );
       for await (const msg of messages) {
+        if (!msg.source) continue;
         const parsed = await simpleParser(msg.source);
         emails.push({
           messageId: parsed.messageId ?? `unknown-${msg.uid}`,
           subject: parsed.subject ?? "(no subject)",
           from: parsed.from?.text ?? "unknown",
-          to: parsed.to?.text ?? "",
-          cc: parsed.cc?.text ?? "",
+          to: (Array.isArray(parsed.to) ? parsed.to[0]?.text : parsed.to?.text) ?? "",
+          cc: (Array.isArray(parsed.cc) ? parsed.cc[0]?.text : parsed.cc?.text) ?? "",
           body: parsed.text ?? (parsed.html ? stripHtml(parsed.html) : ""),
           date: parsed.date ?? null,
           headers: {

@@ -47,7 +47,7 @@ describe("WorkloadPanel", () => {
     it("renders loading state", () => {
       render(<WorkloadPanel tasks={[]} loading />);
       expect(screen.getByText("Workload Overview")).toBeInTheDocument();
-      expect(screen.queryByText("By Client")).not.toBeInTheDocument();
+      expect(screen.queryByText("Deadlines")).not.toBeInTheDocument();
     });
 
     it("renders error state", () => {
@@ -64,7 +64,7 @@ describe("WorkloadPanel", () => {
 
     it("renders three chart sections", () => {
       render(<WorkloadPanel tasks={sampleTasks} />);
-      expect(screen.getByText("By Client")).toBeInTheDocument();
+      expect(screen.getByText("Deadlines")).toBeInTheDocument();
       expect(screen.getByText("By Priority")).toBeInTheDocument();
       expect(screen.getByText("By Status")).toBeInTheDocument();
     });
@@ -73,8 +73,8 @@ describe("WorkloadPanel", () => {
   describe("client view filtering", () => {
     it("filters to single client when initialClient is set", () => {
       render(<WorkloadPanel tasks={sampleTasks} initialClient="Acme Corp" />);
-      // Client chart should not appear when filtered to one client
-      expect(screen.queryByText("By Client")).not.toBeInTheDocument();
+      // Deadlines chart should not appear when filtered to one client
+      expect(screen.queryByText("Deadlines")).not.toBeInTheDocument();
       // Priority and status charts should still render
       expect(screen.getByText("By Priority")).toBeInTheDocument();
       expect(screen.getByText("By Status")).toBeInTheDocument();

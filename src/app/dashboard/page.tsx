@@ -1,12 +1,16 @@
 import { TasksPanel } from "@/components/panels/tasks";
 import { getTasks } from "@/components/panels/tasks/actions";
+import type { Task } from "@/components/panels/tasks/types";
 import { NewsFeedPanel } from "@/components/panels/news-feed";
 import { getNewsItems } from "@/components/panels/news-feed/actions";
+import type { NewsItem } from "@/components/panels/news-feed/types";
 import { MeetingsPanel } from "@/components/panels/meetings";
 import { getMeetings } from "@/components/panels/meetings/actions";
+import type { Meeting } from "@/components/panels/meetings/types";
 import { WorkloadPanel } from "@/components/panels/workload";
 import { NotesPanel } from "@/components/panels/notes";
 import { getNotes } from "@/components/panels/notes/actions";
+import type { Note } from "@/components/panels/notes/types";
 import { OverviewStats } from "@/components/stats/OverviewStats";
 
 interface DashboardPageProps {
@@ -18,7 +22,7 @@ export default async function DashboardPage({
 }: DashboardPageProps) {
   const { view, client } = await searchParams;
 
-  let tasks;
+  let tasks: Task[] = [];
   let tasksError: string | null = null;
   try {
     tasks = await getTasks();
@@ -27,7 +31,7 @@ export default async function DashboardPage({
     tasksError = "Could not load tasks from database";
   }
 
-  let newsItems;
+  let newsItems: NewsItem[] = [];
   let newsError: string | null = null;
   try {
     newsItems = await getNewsItems();
@@ -36,7 +40,7 @@ export default async function DashboardPage({
     newsError = "Could not load news from database";
   }
 
-  let meetingsData;
+  let meetingsData: Meeting[] = [];
   let meetingsError: string | null = null;
   try {
     meetingsData = await getMeetings();
@@ -45,7 +49,7 @@ export default async function DashboardPage({
     meetingsError = "Could not load meetings from database";
   }
 
-  let notesData;
+  let notesData: Note[] = [];
   let notesError: string | null = null;
   try {
     notesData = await getNotes();

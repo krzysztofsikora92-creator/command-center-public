@@ -142,7 +142,7 @@ describe("MeetingsPanel", () => {
       render(
         <MeetingsPanel meetings={[sampleMeetings[0]]} tasks={sampleTasks} />,
       );
-      expect(screen.getByText("1")).toBeInTheDocument();
+      expect(screen.getByText(/1 task/)).toBeInTheDocument();
     });
 
     it("shows no tasks message when meeting has no linked tasks", async () => {

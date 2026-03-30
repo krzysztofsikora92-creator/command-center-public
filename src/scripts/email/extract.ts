@@ -101,6 +101,7 @@ export function extractTasks(
         client,
         priority,
         dueDate,
+        owner: null,
       });
     }
   }
@@ -118,6 +119,7 @@ export function extractTasks(
       client,
       priority,
       dueDate,
+      owner: null,
     });
   }
 

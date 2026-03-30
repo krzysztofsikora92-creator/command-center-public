@@ -1,8 +1,9 @@
 import { TasksPanel } from "@/components/panels/tasks";
 import { getTasks } from "@/components/panels/tasks/actions";
+import type { Task } from "@/components/panels/tasks/types";
 
 export default async function TasksPage() {
-  let tasks;
+  let tasks: Task[] = [];
   let error: string | null = null;
   try {
     tasks = await getTasks();

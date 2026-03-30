@@ -299,9 +299,9 @@ const STATUS_COLORS: Record<string, string> = {
 
 function SourceIcon({ source }: { source: Task["source"] }) {
   const label = formatSource(source);
-  if (source === "meeting") return <MessageSquare className="w-4 h-4 text-muted-foreground" title={label} />;
-  if (source?.startsWith("email")) return <Mail className="w-4 h-4 text-muted-foreground" title={label} />;
-  return <FileText className="w-4 h-4 text-muted-foreground" title={label} />;
+  if (source === "meeting") return <MessageSquare className="w-4 h-4 text-muted-foreground" aria-label={label} />;
+  if (source?.startsWith("email")) return <Mail className="w-4 h-4 text-muted-foreground" aria-label={label} />;
+  return <FileText className="w-4 h-4 text-muted-foreground" aria-label={label} />;
 }
 
 interface TaskTableProps {
