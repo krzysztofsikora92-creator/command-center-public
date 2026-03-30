@@ -150,7 +150,7 @@ function MeetingCard({ meeting, taskCount, onClick }: MeetingCardProps) {
         {taskCount > 0 && (
           <span className="inline-flex items-center gap-1 text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber/10 text-amber shrink-0">
             <CheckSquare className="w-3 h-3" />
-            {taskCount}
+            {taskCount} task{taskCount !== 1 ? "s" : ""}
           </span>
         )}
       </div>
@@ -163,7 +163,7 @@ function MeetingCard({ meeting, taskCount, onClick }: MeetingCardProps) {
       )}
 
       {meeting.summary && (
-        <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed line-clamp-1">
+        <p className="mt-1.5 text-xs text-muted-foreground leading-relaxed line-clamp-3">
           {meeting.summary}
         </p>
       )}
