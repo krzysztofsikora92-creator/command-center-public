@@ -4,7 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
-import { tasks, meetings, processedTranscripts } from "../db/schema";
+import { tasks, meetings, processedTranscripts, systemStatus } from "../db/schema";
 import { deduplicateTranscripts } from "./transcript/dedup";
 import { extractFromTranscript } from "./transcript/llm-extract";
 import {
@@ -272,6 +272,9 @@ async function main() {
       stats.errors++;
     }
   }
+
+  // Write last_refresh timestamp
+  db.insert(systemStatus).values({ key: "last_refresh", value: new Date().toISOString(), updatedAt: new Date().toISOString() }).onConflictDoUpdate({ target: systemStatus.key, set: { value: new Date().toISOString(), updatedAt: new Date().toISOString() } }).run();
 
   printSummary(stats);
   sqlite.close();

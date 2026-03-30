@@ -81,3 +81,9 @@ export const notes = sqliteTable("notes", {
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });
+
+export const systemStatus = sqliteTable("system_status", {
+  key: text("key").primaryKey(),
+  value: text("value"),
+  updatedAt: text("updated_at"),
+});

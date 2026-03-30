@@ -7,6 +7,7 @@ import { getMeetings } from "@/components/panels/meetings/actions";
 import { WorkloadPanel } from "@/components/panels/workload";
 import { NotesPanel } from "@/components/panels/notes";
 import { getNotes } from "@/components/panels/notes/actions";
+import { OverviewStats } from "@/components/stats/OverviewStats";
 
 interface DashboardPageProps {
   searchParams: Promise<{ view?: string; client?: string }>;
@@ -67,6 +68,8 @@ export default async function DashboardPage({
             : "Here\u2019s what\u2019s happening across your projects."}
         </p>
       </header>
+
+      <OverviewStats />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div id="tasks" className="lg:col-span-2 xl:col-span-2 scroll-mt-5">

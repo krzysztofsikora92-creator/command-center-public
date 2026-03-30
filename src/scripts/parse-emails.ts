@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
-import { tasks, processedEmails } from "../db/schema";
+import { tasks, processedEmails, systemStatus } from "../db/schema";
 import { deduplicateEmails } from "./email/dedup";
 import { filterEmail, classifyEmail } from "./email/filter";
 import { extractTasksWithLLM } from "./email/llm-extract";
@@ -491,6 +491,9 @@ async function main() {
       }
     }
   }
+
+  // Write last_refresh timestamp
+  db.insert(systemStatus).values({ key: "last_refresh", value: new Date().toISOString(), updatedAt: new Date().toISOString() }).onConflictDoUpdate({ target: systemStatus.key, set: { value: new Date().toISOString(), updatedAt: new Date().toISOString() } }).run();
 
   printSummary(stats);
   sqlite.close();

@@ -3,7 +3,7 @@ dotenv.config({ override: true });
 import { Client } from "@notionhq/client";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { newsItems } from "../db/schema";
+import { newsItems, systemStatus } from "../db/schema";
 import { deduplicateNewsItems } from "./news/dedup";
 import type { FetchedNewsItem } from "./news/types";
 import path from "path";
@@ -176,6 +176,9 @@ async function main() {
       .run();
     stats.imported++;
   }
+
+  // Write last_refresh timestamp
+  db.insert(systemStatus).values({ key: "last_refresh", value: new Date().toISOString(), updatedAt: new Date().toISOString() }).onConflictDoUpdate({ target: systemStatus.key, set: { value: new Date().toISOString(), updatedAt: new Date().toISOString() } }).run();
 
   printSummary(stats);
   sqlite.close();
