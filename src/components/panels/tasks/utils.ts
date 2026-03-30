@@ -48,6 +48,18 @@ export function formatDueDate(date: string | null): string {
   });
 }
 
+export function getDueDateStatus(dueDate: string | null): 'overdue' | 'today' | 'soon' | 'normal' | 'none' {
+  if (!dueDate) return 'none';
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+  if (dueDate < todayStr) return 'overdue';
+  if (dueDate === todayStr) return 'today';
+  const threeDays = new Date(now); threeDays.setDate(now.getDate()+3);
+  const threeDaysStr = `${threeDays.getFullYear()}-${String(threeDays.getMonth()+1).padStart(2,'0')}-${String(threeDays.getDate()).padStart(2,'0')}`;
+  if (dueDate <= threeDaysStr) return 'soon';
+  return 'normal';
+}
+
 export function formatSource(source: Task["source"]): string {
   if (!source) return "\u2014";
   const map: Record<string, string> = {

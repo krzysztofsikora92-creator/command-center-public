@@ -22,6 +22,7 @@ import {
   sortByPriority,
   formatDueDate,
   formatSource,
+  getDueDateStatus,
 } from "./utils";
 import { createTask, updateTaskStatus } from "./actions";
 import type { Task, TaskFilters } from "./types";
@@ -107,7 +108,16 @@ export function TasksPanel({
   const filtered = filterTasks(localTasks, filters, initialView);
   const viewSorted =
     initialView === "priority" ? sortByPriority(filtered) : filtered;
-  const sorted = sortCol ? sortTasks(viewSorted, sortCol, sortDir) : viewSorted;
+  const defaultSorted = [...viewSorted].sort((a, b) => {
+    const pa = PRIORITY_ORDER[a.priority ?? ''] ?? 3;
+    const pb = PRIORITY_ORDER[b.priority ?? ''] ?? 3;
+    if (pa !== pb) return pa - pb;
+    if (!a.dueDate && !b.dueDate) return 0;
+    if (!a.dueDate) return 1;
+    if (!b.dueDate) return -1;
+    return a.dueDate.localeCompare(b.dueDate);
+  });
+  const sorted = sortCol ? sortTasks(viewSorted, sortCol, sortDir) : defaultSorted;
   const displayed = fullPage ? sorted : (expanded ? sorted : sorted.slice(0, MAX_VISIBLE));
   const hasMore = !fullPage && sorted.length > MAX_VISIBLE;
 
@@ -429,8 +439,12 @@ function TaskTable({
                   "\u2014"
                 )}
               </td>
-              <td className="py-2 pr-3 text-muted-foreground font-mono">
-                {formatDueDate(task.dueDate)}
+              <td className="py-2 pr-3 font-mono">
+                {(() => {
+                  const status = getDueDateStatus(task.dueDate);
+                  const cls = status === 'overdue' ? 'text-coral' : status === 'today' ? 'text-amber' : 'text-muted-foreground';
+                  return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
+                })()}
               </td>
               <td className="py-2 pr-4 text-muted-foreground">
                 {formatSource(task.source)}
