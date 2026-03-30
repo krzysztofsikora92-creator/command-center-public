@@ -4,6 +4,7 @@ import { useState } from "react";
 import { PanelShell } from "@/components/panels/PanelShell";
 import { Button } from "@/components/ui/button";
 import { Pencil, Trash2, Send } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { sortByNewest, formatNoteTimestamp } from "./utils";
 import { createNote, updateNote, deleteNote } from "./actions";
 import type { Note } from "./types";
@@ -12,9 +13,10 @@ interface NotesPanelProps {
   notes: Note[];
   loading?: boolean;
   error?: string | null;
+  fullPage?: boolean;
 }
 
-export function NotesPanel({ notes, loading, error }: NotesPanelProps) {
+export function NotesPanel({ notes, loading, error, fullPage }: NotesPanelProps) {
   const [localNotes, setLocalNotes] = useState(notes);
   const [newContent, setNewContent] = useState("");
   const sorted = sortByNewest(localNotes);
@@ -45,7 +47,7 @@ export function NotesPanel({ notes, loading, error }: NotesPanelProps) {
   }
 
   return (
-    <PanelShell title="Quick Notes" accent="coral" loading={loading} error={error}>
+    <PanelShell title="Quick Notes" accent="coral" loading={loading} error={error} fullPage={fullPage}>
       <div className="space-y-3">
         <div className="flex gap-2">
           <textarea
@@ -68,7 +70,10 @@ export function NotesPanel({ notes, loading, error }: NotesPanelProps) {
           <p className="text-xs text-muted-foreground">No notes yet.</p>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+        <div className={cn(
+          "grid grid-cols-1 md:grid-cols-2 gap-2",
+          fullPage ? "xl:grid-cols-4" : "xl:grid-cols-3"
+        )}>
           {sorted.map((note) => (
             <NoteCard
               key={note.id}
