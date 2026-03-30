@@ -11,6 +11,7 @@ import {
   Check,
   CheckSquare,
 } from "lucide-react";
+import { updateTaskStatus } from "@/components/panels/tasks/actions";
 import { cn } from "@/lib/utils";
 import {
   filterMeetings,
@@ -198,10 +199,29 @@ const STATUS_COLORS: Record<string, string> = {
 
 function MeetingDetailDialog({
   meeting,
-  tasks,
+  tasks: initialTasks,
   onClose,
 }: MeetingDetailDialogProps) {
+  const [localTasks, setLocalTasks] = useState<Task[]>(initialTasks);
   const attendees = parseAttendees(meeting.attendees);
+
+  async function handleToggle(taskId: number) {
+    const task = localTasks.find((t) => t.id === taskId);
+    if (!task) return;
+    const nextStatus = task.status === "done" ? "todo" : "done";
+    // Optimistic update
+    setLocalTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)),
+    );
+    try {
+      await updateTaskStatus(taskId, nextStatus);
+    } catch {
+      // Revert on failure
+      setLocalTasks((prev) =>
+        prev.map((t) => (t.id === taskId ? { ...t, status: task.status } : t)),
+      );
+    }
+  }
 
   return (
     <div
@@ -264,14 +284,18 @@ function MeetingDetailDialog({
           )}
 
           {/* Tasks from this meeting */}
-          {tasks.length > 0 ? (
+          {localTasks.length > 0 ? (
             <div>
               <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
-                Tasks from this meeting ({tasks.length})
+                Tasks from this meeting ({localTasks.length})
               </p>
               <div className="space-y-1.5">
-                {tasks.map((task) => (
-                  <MeetingTaskRow key={task.id} task={task} />
+                {localTasks.map((task) => (
+                  <MeetingTaskRow
+                    key={task.id}
+                    task={task}
+                    onToggle={handleToggle}
+                  />
                 ))}
               </div>
             </div>
@@ -286,20 +310,29 @@ function MeetingDetailDialog({
   );
 }
 
-function MeetingTaskRow({ task }: { task: Task }) {
+function MeetingTaskRow({
+  task,
+  onToggle,
+}: {
+  task: Task;
+  onToggle: (id: number) => void;
+}) {
   return (
     <div className="rounded-lg border border-border/50 p-2.5 hover:border-border transition-colors">
       <div className="flex items-start gap-2">
-        <div
+        <button
+          type="button"
+          aria-label={task.status === "done" ? "Mark as to do" : "Mark as done"}
+          onClick={() => onToggle(task.id)}
           className={cn(
-            "w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5",
+            "w-4 h-4 rounded border flex items-center justify-center shrink-0 mt-0.5 transition-colors cursor-pointer",
             task.status === "done"
               ? "bg-emerald border-emerald text-primary-foreground"
-              : "border-border",
+              : "border-border hover:border-emerald",
           )}
         >
           {task.status === "done" && <Check className="w-3 h-3" />}
-        </div>
+        </button>
         <div className="flex-1 min-w-0">
           <p
             className={cn(
