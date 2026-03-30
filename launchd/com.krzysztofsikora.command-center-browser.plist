@@ -7,15 +7,13 @@
 
     <key>ProgramArguments</key>
     <array>
-        <string>/usr/bin/open</string>
-        <string>http://localhost:3000/dashboard</string>
+        <string>/bin/bash</string>
+        <string>-c</string>
+        <string>until curl -s http://localhost:3000/dashboard &gt; /dev/null; do sleep 2; done; /usr/bin/open http://localhost:3000/dashboard</string>
     </array>
 
     <key>RunAtLoad</key>
     <true/>
-
-    <key>ThrottleInterval</key>
-    <integer>20</integer>
 
     <key>StandardOutPath</key>
     <string>/Users/krzysztofsikora/command-center/logs/browser-stdout.log</string>

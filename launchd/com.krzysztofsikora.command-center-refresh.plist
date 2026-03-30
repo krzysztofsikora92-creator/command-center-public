@@ -9,7 +9,7 @@
     <array>
         <string>/bin/bash</string>
         <string>-c</string>
-        <string>cd /Users/krzysztofsikora/command-center &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/parse-emails.ts --inbox=1 &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/parse-transcripts.ts &amp;&amp; /opt/homebrew/bin/npx tsx src/scripts/import-news.ts</string>
+        <string>/Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-emails.ts --inbox=1 &amp;&amp; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/parse-transcripts.ts &amp;&amp; /Users/krzysztofsikora/command-center/node_modules/.bin/tsx src/scripts/import-news.ts</string>
     </array>
 
     <key>WorkingDirectory</key>
@@ -24,8 +24,8 @@
     <key>RunAtLoad</key>
     <true/>
 
-    <key>ThrottleInterval</key>
-    <integer>15</integer>
+    <key>StartInterval</key>
+    <integer>3600</integer>
 
     <key>StandardOutPath</key>
     <string>/Users/krzysztofsikora/command-center/logs/refresh-stdout.log</string>
