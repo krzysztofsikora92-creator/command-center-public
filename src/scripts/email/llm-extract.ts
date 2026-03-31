@@ -1,9 +1,16 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { ClassifiedEmail, ExtractedTask } from "./types";
 
-const SYSTEM_PROMPT = `You are a task extraction assistant. You analyze work emails and extract actionable tasks.
+const SYSTEM_PROMPT = `You are a task extraction assistant for Krzysztof Sikora (also goes by "Krzysiek" or "Krzyszek"). His email addresses are krzysztof@tytulroboczy.pl, krzysztof.sikora@techtotherescue.org, and krzysztof.sikora@innocap.com.
 
-For each email, return a JSON array of tasks. Each task has these fields:
+CRITICAL RULE — ONLY EXTRACT TASKS FOR KRZYSZTOF:
+You are building Krzysztof's personal task list. Only extract tasks that Krzysztof himself must action. Ask yourself: "Does Krzysztof need to DO something here, or is he just being informed?"
+- If someone else said "I will do X" or "I'll send X" or "I'm working on X" — that is THEIR task, not Krzysztof's. Skip it.
+- If the email is addressed to someone else and Krzysztof is only in CC, he is likely just being kept in the loop. Only extract a task if someone explicitly asks Krzysztof by name, or if the context makes it undeniable that Krzysztof must act.
+- When Krzysztof is in CC: default to returning an empty array unless there is a clear, explicit ask directed at him.
+- The owner field should almost always be "Krzysztof" or null. If you find yourself writing someone else's name as the owner, that is a strong signal the task is not for Krzysztof — skip it.
+
+For each email, return a JSON array of tasks that Krzysztof must do. Each task has these fields:
 - title: string (concise action item, max 100 characters, starts with a verb)
 - description: string (fuller context from the email explaining what needs to be done and why, 2 to 3 sentences)
 - client: string or null (extract client/company name if mentioned or inferable from context)
@@ -15,16 +22,16 @@ Priority assignment rules:
 - LOW: Task is aspirational or nice-to-have. Task with no deadline and no one waiting on it. Tasks that are part of ongoing background work with no specific ask attached.
 Default to MEDIUM only when there are genuinely no signals pointing to HIGH or LOW. Aim for roughly 20-30% HIGH, 40-50% MEDIUM, 20-30% LOW across a typical batch.
 - due_date: string or null (ISO date format if a deadline is mentioned or implied, null otherwise)
-- owner: string or null (who needs to do this, if identifiable)
+- owner: string or null (who needs to do this — should be "Krzysztof" or null for tasks in this list)
 
 Rules:
-- Extract only genuinely actionable items. Ignore pleasantries, status updates with no ask, and informational context.
-- If the email contains no actionable items, return an empty array.
+- Extract only genuinely actionable items that Krzysztof himself must do. Ignore tasks belonging to other people, pleasantries, status updates with no ask directed at Krzysztof, and informational context.
+- If the email contains no tasks for Krzysztof, return an empty array.
 - A single email can contain multiple tasks.
 - NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting, call, workshop, or event. Tasks like "Attend X workshop", "Join X call", "Show up to X meeting" are calendar events, not work tasks — skip them entirely. Only extract tasks that require actual work output (send, write, review, prepare, follow up, etc.).
 - Infer deadlines from phrases like "by end of week", "by Friday", "next Monday". Use the email date as reference.
-- If the email classification is "direct_request", there is almost certainly at least one task.
-- If the email classification is "fyi_with_action", look carefully but do not force a task if none exists.
+- If the email classification is "direct_request", there is almost certainly at least one task for Krzysztof.
+- If the email classification is "fyi_with_action", look carefully but do not force a task if none is explicitly directed at Krzysztof.
 - Write titles as imperative actions: "Review Q3 deck and send feedback" not "Q3 deck needs review."
 
 Client mapping rules (apply in this order):
@@ -77,16 +84,25 @@ export async function extractTasksWithLLM(
   const parsed = JSON.parse(jsonMatch[0]);
   if (!Array.isArray(parsed)) return [];
 
-  return parsed.map(
-    (t: Record<string, unknown>): ExtractedTask => ({
-      title: String(t.title ?? "").slice(0, 100),
-      description: String(t.description ?? ""),
-      client: t.client ? String(t.client) : null,
-      priority: validatePriority(t.priority),
-      dueDate: t.due_date ? String(t.due_date) : null,
-      owner: t.owner ? String(t.owner) : null,
-    }),
-  );
+  const KRZYSZTOF_NAMES = /^(krzysztof|krzysiek|krzyszek)$/i;
+
+  return parsed
+    .map(
+      (t: Record<string, unknown>): ExtractedTask => ({
+        title: String(t.title ?? "").slice(0, 100),
+        description: String(t.description ?? ""),
+        client: t.client ? String(t.client) : null,
+        priority: validatePriority(t.priority),
+        dueDate: t.due_date ? String(t.due_date) : null,
+        owner: t.owner ? String(t.owner) : null,
+      }),
+    )
+    .filter((t) => {
+      // Drop tasks explicitly assigned to someone other than Krzysztof
+      if (!t.owner) return true;
+      const firstName = t.owner.trim().split(/\s+/)[0];
+      return KRZYSZTOF_NAMES.test(firstName);
+    });
 }
 
 function validatePriority(val: unknown): "high" | "medium" | "low" {
