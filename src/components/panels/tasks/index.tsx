@@ -364,7 +364,7 @@ function TaskTable({
       <table className="w-full text-[13px]">
         <thead>
           <tr className="text-left text-muted-foreground border-b border-border">
-            <th className="pb-2 pl-4 pr-1 w-8 font-medium" />
+            <th className="pb-2 pl-4 pr-3 w-10 font-medium" />
             <th className="pb-2 pr-3 font-medium">Title</th>
             <th className="pb-2 pr-3 font-medium">Client</th>
             <SortHeader label="Priority" col="priority" activeCol={sortCol} activeDir={sortDir} onSort={onSort} />
@@ -380,16 +380,16 @@ function TaskTable({
               className="border-b border-border/50 last:border-0 hover:bg-accent/30 transition-colors cursor-pointer group"
               onClick={() => onRowClick(task)}
             >
-              <td className="py-2 pl-4 pr-1">
+              <td className="py-2 pl-4 pr-3">
                 <button
                   aria-label={
                     task.status === "done" ? "Mark as to do" : "Mark as done"
                   }
                   className={cn(
-                    "w-4 h-4 rounded border flex items-center justify-center transition-colors",
+                    "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
                     task.status === "done"
                       ? "bg-emerald border-emerald text-primary-foreground"
-                      : "border-border hover:border-emerald/50 text-transparent hover:text-emerald/50",
+                      : "border-border/60 hover:border-emerald text-transparent hover:text-emerald/70",
                   )}
                   onClick={(e) => {
                     e.stopPropagation();
