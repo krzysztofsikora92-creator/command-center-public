@@ -14,12 +14,10 @@ export async function fetchUnprocessedTranscripts(
   let cursor: string | undefined;
 
   do {
+    // No Processed filter here — we rely on the local processed_transcripts
+    // table for dedup so that Make.com checking the flag doesn't block us.
     const response = await client.dataSources.query({
       data_source_id: DATA_SOURCE_ID,
-      filter: {
-        property: "Processed",
-        checkbox: { equals: false },
-      },
       start_cursor: cursor,
     });
 
