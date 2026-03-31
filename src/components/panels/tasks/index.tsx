@@ -11,7 +11,6 @@ import {
   ArrowUpDown,
   X,
   Calendar,
-  Building2,
   Tag,
   Inbox,
   RefreshCw,
@@ -389,7 +388,7 @@ function TaskTable({
                     "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
                     task.status === "done"
                       ? "bg-emerald border-emerald text-primary-foreground"
-                      : "border-border/60 hover:border-emerald text-transparent hover:text-emerald/70",
+                      : "border-white/40 bg-white/8 hover:border-white/70 text-transparent hover:text-white/60",
                   )}
                   onClick={(e) => {
                     e.stopPropagation();

@@ -126,7 +126,6 @@ interface CreateTaskInput {
 
 export async function recalculatePriorities(): Promise<{ updated: number }> {
   const now = new Date();
-  const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
   const in3Days = new Date(now); in3Days.setDate(now.getDate()+3);
   const in3DaysStr = `${in3Days.getFullYear()}-${String(in3Days.getMonth()+1).padStart(2,'0')}-${String(in3Days.getDate()).padStart(2,'0')}`;
   const in7Days = new Date(now); in7Days.setDate(now.getDate()+7);

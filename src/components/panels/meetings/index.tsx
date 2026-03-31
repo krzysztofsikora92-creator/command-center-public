@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { PanelShell } from "@/components/panels/PanelShell";
-import { Button } from "@/components/ui/button";
 import {
   ChevronDown,
   Users,
