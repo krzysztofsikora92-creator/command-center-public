@@ -26,6 +26,8 @@ jobs:
 
       - name: Test
         run: npm run test
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
 
       - name: Build
         run: npm run build
