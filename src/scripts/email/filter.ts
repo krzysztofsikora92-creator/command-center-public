@@ -18,8 +18,9 @@ const CALENDAR_FROM = /\b(calendar-notification|calendar-server)\b/i;
 // ── Notification patterns ──
 
 const NOTIFICATION_FROM =
-  /\b(jira@|github\.com|gitlab\.com|slack\.com|asana\.com|monday\.com|trello\.com|notion\.so|linear\.app)\b/i;
-const NOTIFICATION_SUBJECT = /^\[(JIRA|GitHub|GitLab)\]/i;
+  /\b(jira@|github\.com|gitlab\.com|slack\.com|asana\.com|monday\.com|trello\.com|notion\.so|linear\.app|notifications\.google\.com|accounts\.google\.com|no-reply@google\.com)\b/i;
+const NOTIFICATION_SUBJECT =
+  /^\[(JIRA|GitHub|GitLab)\]|^Security alert$|^Sign-in attempt|^New sign-in|^New device signed in/i;
 
 // ── Meeting join / reminder patterns ──
 
