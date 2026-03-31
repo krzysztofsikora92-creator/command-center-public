@@ -21,6 +21,7 @@ Rules:
 - Extract only genuinely actionable items. Ignore pleasantries, status updates with no ask, and informational context.
 - If the email contains no actionable items, return an empty array.
 - A single email can contain multiple tasks.
+- NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting, call, workshop, or event. Tasks like "Attend X workshop", "Join X call", "Show up to X meeting" are calendar events, not work tasks — skip them entirely. Only extract tasks that require actual work output (send, write, review, prepare, follow up, etc.).
 - Infer deadlines from phrases like "by end of week", "by Friday", "next Monday". Use the email date as reference.
 - If the email classification is "direct_request", there is almost certainly at least one task.
 - If the email classification is "fyi_with_action", look carefully but do not force a task if none exists.

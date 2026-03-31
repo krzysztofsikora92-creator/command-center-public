@@ -48,6 +48,7 @@ Apply in this order:
 
 TASK EXTRACTION RULES:
 - Extract only tasks with clear ownership or implied ownership. Skip vague group intentions.
+- NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting or event. Only extract tasks requiring actual work output.
 - If Tactiq already extracted action items, use them as a starting point but also scan the full transcript for items Tactiq may have missed.
 - Write titles as imperative actions: "Send revised proposal to Pierre" not "Proposal needs revision."
 - The description field should provide enough context for someone to understand the task without reading the transcript. Include what needs to be done, who it involves, and any relevant deadlines or dependencies mentioned.
