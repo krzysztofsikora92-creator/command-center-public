@@ -607,26 +607,21 @@ Write the briefing:`;
   // Fetch calendar events
   if (!DRY_RUN) {
     try {
-      const icsUrl = process.env.CALENDAR_ICS_URL;
-      if (icsUrl) {
+      const icsUrls = [
+        process.env.CALENDAR_ICS_URL_1,
+        process.env.CALENDAR_ICS_URL_2,
+        process.env.CALENDAR_ICS_URL, // legacy single-URL fallback
+      ].filter(Boolean) as string[];
+      if (icsUrls.length > 0) {
         const { fetchCalendarEvents } = await import("./calendar/fetch");
-        const events = await fetchCalendarEvents(icsUrl);
-        const fetchedAt = new Date().toISOString();
-        for (const ev of events) {
-          db.insert(calendarEvents)
-            .values({
-              id: ev.id,
-              title: ev.title,
-              startTime: ev.startTime,
-              endTime: ev.endTime,
-              location: ev.location,
-              attendees: JSON.stringify(ev.attendees),
-              calendarSource: ev.calendarSource,
-              fetchedAt,
-            })
-            .onConflictDoUpdate({
-              target: calendarEvents.id,
-              set: {
+        let totalEvents = 0;
+        for (const icsUrl of icsUrls) {
+          const events = await fetchCalendarEvents(icsUrl);
+          const fetchedAt = new Date().toISOString();
+          for (const ev of events) {
+            db.insert(calendarEvents)
+              .values({
+                id: ev.id,
                 title: ev.title,
                 startTime: ev.startTime,
                 endTime: ev.endTime,
@@ -634,9 +629,22 @@ Write the briefing:`;
                 attendees: JSON.stringify(ev.attendees),
                 calendarSource: ev.calendarSource,
                 fetchedAt,
-              },
-            })
-            .run();
+              })
+              .onConflictDoUpdate({
+                target: calendarEvents.id,
+                set: {
+                  title: ev.title,
+                  startTime: ev.startTime,
+                  endTime: ev.endTime,
+                  location: ev.location,
+                  attendees: JSON.stringify(ev.attendees),
+                  calendarSource: ev.calendarSource,
+                  fetchedAt,
+                },
+              })
+              .run();
+          }
+          totalEvents += events.length;
         }
         // Delete events older than yesterday
         const yesterday = new Date();
@@ -644,7 +652,7 @@ Write the briefing:`;
         db.delete(calendarEvents)
           .where(lt(calendarEvents.startTime, yesterday.toISOString()))
           .run();
-        console.log(`Calendar: ${events.length} event(s) synced`);
+        console.log(`Calendar: ${totalEvents} event(s) synced from ${icsUrls.length} calendar(s)`);
       }
     } catch (err) {
       console.warn("Calendar sync failed:", err);
