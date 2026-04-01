@@ -10,6 +10,7 @@ export interface Task {
   dueDate: string | null;
   recurrence: "none" | "weekly" | "biweekly" | "monthly" | null;
   recurrenceDayOfWeek: number | null;
+  sourceEmailId?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }

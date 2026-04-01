@@ -16,6 +16,7 @@ export const tasks = sqliteTable("tasks", {
     enum: ["none", "weekly", "biweekly", "monthly"],
   }),
   recurrenceDayOfWeek: integer("recurrence_day_of_week"),
+  sourceEmailId: text("source_email_id"),
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });
@@ -86,6 +87,16 @@ export const systemStatus = sqliteTable("system_status", {
   key: text("key").primaryKey(),
   value: text("value"),
   updatedAt: text("updated_at"),
+});
+
+export const emailMetadata = sqliteTable("email_metadata", {
+  id: text("id").primaryKey(), // message-id from email
+  fromAddress: text("from_address"),
+  fromName: text("from_name"),
+  subject: text("subject"),
+  receivedAt: text("received_at"),
+  bodyPreview: text("body_preview"), // first 500 chars of body
+  taskIds: text("task_ids"), // JSON array of task IDs
 });
 
 export const clientProfiles = sqliteTable("client_profiles", {

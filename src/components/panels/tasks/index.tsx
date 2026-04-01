@@ -26,7 +26,7 @@ import {
   formatSource,
   getDueDateStatus,
 } from "./utils";
-import { createTask, updateTaskStatus } from "./actions";
+import { createTask, updateTaskStatus, getEmailMetadata } from "./actions";
 import type { Task, TaskFilters } from "./types";
 
 const MAX_VISIBLE = 10;
@@ -154,6 +154,7 @@ export function TasksPanel({
   });
   const [dialogOpen, setDialogOpen] = useState(false);
   const [detailTask, setDetailTask] = useState<Task | null>(null);
+  const [emailMeta, setEmailMeta] = useState<Awaited<ReturnType<typeof getEmailMetadata>>>(null);
   const [expanded, setExpanded] = useState(false);
   const [localTasks, setLocalTasks] = useState(tasks);
   const [sortCol, setSortCol] = useState<SortColumn>(null);
@@ -334,6 +335,15 @@ export function TasksPanel({
     setSelectedIndex(-1);
   }, [filters, sortCol, sortDir, expanded]);
 
+  // Fetch email metadata when detail task changes
+  useEffect(() => {
+    if (detailTask && detailTask.source?.startsWith("email") && detailTask.sourceEmailId) {
+      getEmailMetadata(detailTask.sourceEmailId).then(setEmailMeta);
+    } else {
+      setEmailMeta(null);
+    }
+  }, [detailTask]);
+
   return (
     <PanelShell
       title="Tasks"
@@ -408,6 +418,7 @@ export function TasksPanel({
               task={detailTask}
               onClose={() => setDetailTask(null)}
               onMarkDone={handleMarkDone}
+              emailMeta={emailMeta}
             />
           )}
           {dialogOpen && (
@@ -740,9 +751,10 @@ interface TaskDetailDialogProps {
   task: Task;
   onClose: () => void;
   onMarkDone: (task: Task) => void;
+  emailMeta?: Awaited<ReturnType<typeof getEmailMetadata>>;
 }
 
-function TaskDetailDialog({ task, onClose, onMarkDone }: TaskDetailDialogProps) {
+function TaskDetailDialog({ task, onClose, onMarkDone, emailMeta }: TaskDetailDialogProps) {
   const sourceLabel = formatSource(task.source);
   const sourceIcon =
     task.source === "meeting"
@@ -807,6 +819,23 @@ function TaskDetailDialog({ task, onClose, onMarkDone }: TaskDetailDialogProps) 
               <p className="text-sm text-foreground/90 leading-relaxed">
                 {task.description}
               </p>
+            </div>
+          </div>
+        )}
+
+        {emailMeta && (
+          <div className="px-5 pb-4">
+            <div className="rounded-lg bg-secondary/50 border border-border/50 px-3.5 py-3">
+              <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-1.5">
+                Source Email
+              </p>
+              <p className="text-sm font-medium">{emailMeta.subject}</p>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                From {emailMeta.fromName ?? emailMeta.fromAddress} · {emailMeta.receivedAt ? new Date(emailMeta.receivedAt).toLocaleDateString() : ''}
+              </p>
+              {emailMeta.bodyPreview && (
+                <p className="text-xs text-foreground/70 mt-2 line-clamp-3">{emailMeta.bodyPreview}</p>
+              )}
             </div>
           </div>
         )}

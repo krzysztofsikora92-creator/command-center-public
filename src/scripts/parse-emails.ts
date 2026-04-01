@@ -6,7 +6,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { eq } from "drizzle-orm";
-import { tasks, processedEmails, systemStatus } from "../db/schema";
+import { tasks, processedEmails, systemStatus, emailMetadata } from "../db/schema";
 import { deduplicateEmails } from "./email/dedup";
 import { filterEmail, classifyEmail } from "./email/filter";
 import { extractTasksWithLLM } from "./email/llm-extract";
@@ -255,10 +255,12 @@ function saveTasks(
   }[],
   source: string,
   messageId: string,
-): number {
+  sourceEmailId?: string,
+): number[] {
   const now = new Date().toISOString();
+  const insertedIds: number[] = [];
   for (const task of extracted) {
-    db.insert(tasks)
+    const result = db.insert(tasks)
       .values({
         title: task.title,
         description: task.description,
@@ -267,13 +269,35 @@ function saveTasks(
         status: "todo",
         source: source as "email_inbox_1" | "email_inbox_2",
         sourceRef: messageId,
+        sourceEmailId: sourceEmailId ?? null,
         dueDate: task.dueDate,
         createdAt: now,
         updatedAt: now,
       })
-      .run();
+      .returning({ id: tasks.id })
+      .get();
+    if (result) insertedIds.push(result.id);
   }
-  return extracted.length;
+  return insertedIds;
+}
+
+function saveEmailMetadata(
+  db: ReturnType<typeof drizzle>,
+  email: FetchedEmail,
+  taskIds: number[],
+) {
+  db.insert(emailMetadata).values({
+    id: email.messageId,
+    fromAddress: email.from,
+    fromName: null,
+    subject: email.subject ?? null,
+    receivedAt: email.date?.toISOString() ?? null,
+    bodyPreview: email.body?.slice(0, 500) ?? null,
+    taskIds: JSON.stringify(taskIds),
+  }).onConflictDoUpdate({
+    target: emailMetadata.id,
+    set: { taskIds: JSON.stringify(taskIds) },
+  }).run();
 }
 
 // ── Retry errors ──
@@ -317,7 +341,8 @@ async function retryErrors(
 
     try {
       const extracted = await extractTasksWithLLM(anthropic, stub);
-      const count = saveTasks(db, extracted, row.inbox, row.messageId);
+      const insertedIds = saveTasks(db, extracted, row.inbox, row.messageId, row.messageId);
+      const count = insertedIds.length;
       db.update(processedEmails)
         .set({
           result: count > 0 ? "extracted_tasks" : "no_tasks",
@@ -474,10 +499,14 @@ async function main() {
     for (const email of toExtract) {
       try {
         const extracted = await extractTasksWithLLM(anthropic!, email);
-        const count = saveTasks(db, extracted, config.source, email.messageId);
+        const insertedIds = saveTasks(db, extracted, config.source, email.messageId, email.messageId);
+        const count = insertedIds.length;
         const result: ProcessedResult =
           count > 0 ? "extracted_tasks" : "no_tasks";
         recordProcessed(db, email, config.source, result, count);
+        if (count > 0) {
+          saveEmailMetadata(db, email, insertedIds);
+        }
         stats.tasksCreated += count;
 
         if (count > 0) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { tasks } from "@/db/schema";
+import { tasks, emailMetadata } from "@/db/schema";
 import { desc, eq, ne } from "drizzle-orm";
 import type { Task } from "./types";
 
@@ -147,6 +147,12 @@ export async function recalculatePriorities(): Promise<{ updated: number }> {
     }
   }
   return { updated };
+}
+
+export async function getEmailMetadata(emailId: string) {
+  try {
+    return db.select().from(emailMetadata).where(eq(emailMetadata.id, emailId)).get() ?? null;
+  } catch { return null; }
 }
 
 export async function createTask(
