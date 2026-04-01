@@ -31,7 +31,7 @@ import type { Task, TaskFilters } from "./types";
 
 const MAX_VISIBLE = 10;
 
-type SortColumn = "priority" | "status" | "due" | null;
+type SortColumn = "priority" | "status" | "due" | "client" | null;
 type SortDir = "asc" | "desc";
 
 const PRIORITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
@@ -59,6 +59,14 @@ function sortTasks(
     if (column === "due") {
       const av = a.dueDate ?? "";
       const bv = b.dueDate ?? "";
+      if (!av && !bv) return 0;
+      if (!av) return 1 * mul;
+      if (!bv) return -1 * mul;
+      return av.localeCompare(bv) * mul;
+    }
+    if (column === "client") {
+      const av = a.client ?? "";
+      const bv = b.client ?? "";
       if (!av && !bv) return 0;
       if (!av) return 1 * mul;
       if (!bv) return -1 * mul;
@@ -130,13 +138,27 @@ export function TasksPanel({
   async function handleMarkDone(task: Task) {
     const newStatus = task.status === "done" ? "todo" : "done";
     await updateTaskStatus(task.id, newStatus);
-    setLocalTasks((prev) =>
-      prev.map((t) =>
-        t.id === task.id
-          ? { ...t, status: newStatus, updatedAt: new Date().toISOString() }
-          : t,
-      ),
-    );
+    if (newStatus === "done") {
+      // Show the green tick briefly, then remove from the board
+      setLocalTasks((prev) =>
+        prev.map((t) =>
+          t.id === task.id
+            ? { ...t, status: newStatus, updatedAt: new Date().toISOString() }
+            : t,
+        ),
+      );
+      setTimeout(() => {
+        setLocalTasks((prev) => prev.filter((t) => t.id !== task.id));
+      }, 500);
+    } else {
+      setLocalTasks((prev) =>
+        prev.map((t) =>
+          t.id === task.id
+            ? { ...t, status: newStatus, updatedAt: new Date().toISOString() }
+            : t,
+        ),
+      );
+    }
   }
 
   return (
@@ -365,7 +387,7 @@ function TaskTable({
           <tr className="text-left text-muted-foreground border-b border-border">
             <th className="pb-2 pl-4 pr-3 w-10 font-medium" />
             <th className="pb-2 pr-3 font-medium">Title</th>
-            <th className="pb-2 pr-3 font-medium">Client</th>
+            <SortHeader label="Client" col="client" activeCol={sortCol} activeDir={sortDir} onSort={onSort} />
             <SortHeader label="Priority" col="priority" activeCol={sortCol} activeDir={sortDir} onSort={onSort} />
             <SortHeader label="Status" col="status" activeCol={sortCol} activeDir={sortDir} onSort={onSort} />
             <SortHeader label="Due" col="due" activeCol={sortCol} activeDir={sortDir} onSort={onSort} />
