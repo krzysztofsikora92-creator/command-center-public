@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { PanelShell } from "@/components/panels/PanelShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -160,6 +160,7 @@ export function TasksPanel({
   const [localTasks, setLocalTasks] = useState(tasks);
   const [sortCol, setSortCol] = useState<SortColumn>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+  const [showDuplicates, setShowDuplicates] = useState(false);
 
   // Quick capture state
   const [captureValue, setCaptureValue] = useState("");
@@ -180,7 +181,19 @@ export function TasksPanel({
     }
   }
 
-  const filtered = filterTasks(localTasks, filters, initialView);
+  const duplicateCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const t of localTasks) {
+      if (t.duplicateOf) {
+        map[t.duplicateOf] = (map[t.duplicateOf] ?? 0) + 1;
+      }
+    }
+    return map;
+  }, [localTasks]);
+
+  const filtered = filterTasks(localTasks, filters, initialView).filter(
+    (t) => showDuplicates || !t.duplicateOf,
+  );
   const viewSorted =
     initialView === "priority" ? sortByPriority(filtered) : filtered;
   const defaultSorted = [...viewSorted].sort((a, b) => {
@@ -372,6 +385,8 @@ export function TasksPanel({
             filters={filters}
             clients={clients}
             onFilterChange={setFilters}
+            showDuplicates={showDuplicates}
+            onToggleDuplicates={() => setShowDuplicates((v) => !v)}
           />
 
           {/* Quick Capture Input */}
@@ -397,6 +412,7 @@ export function TasksPanel({
             onSort={handleSort}
             selectedIndex={selectedIndex}
             onSelect={setSelectedIndex}
+            duplicateCounts={duplicateCounts}
           />
           {hasMore && (
             <button
@@ -481,12 +497,16 @@ interface TaskFiltersBarProps {
   filters: TaskFilters;
   clients: string[];
   onFilterChange: (filters: TaskFilters) => void;
+  showDuplicates: boolean;
+  onToggleDuplicates: () => void;
 }
 
 function TaskFiltersBar({
   filters,
   clients,
   onFilterChange,
+  showDuplicates,
+  onToggleDuplicates,
 }: TaskFiltersBarProps) {
   return (
     <div className="flex flex-wrap items-center gap-2 mb-3">
@@ -533,6 +553,18 @@ function TaskFiltersBar({
         <option value="in_progress">In Progress</option>
         <option value="done">Done</option>
       </select>
+
+      <button
+        onClick={onToggleDuplicates}
+        className={cn(
+          "h-8 rounded-md border px-2.5 text-[13px] transition-colors",
+          showDuplicates
+            ? "border-amber bg-amber/10 text-amber"
+            : "border-border bg-secondary text-muted-foreground hover:text-foreground",
+        )}
+      >
+        {showDuplicates ? "Hide duplicates" : "Show duplicates"}
+      </button>
     </div>
   );
 }
@@ -579,6 +611,7 @@ interface TaskTableProps {
   onSort: (col: SortColumn) => void;
   selectedIndex: number;
   onSelect: (index: number) => void;
+  duplicateCounts: Record<string, number>;
 }
 
 function SortHeader({
@@ -623,6 +656,7 @@ function TaskRow({
   task,
   index,
   isSelected,
+  duplicateCounts,
   onMarkDone,
   onRowClick,
   onSelect,
@@ -630,6 +664,7 @@ function TaskRow({
   task: Task;
   index: number;
   isSelected: boolean;
+  duplicateCounts: Record<string, number>;
   onMarkDone: (task: Task) => void;
   onRowClick: (task: Task) => void;
   onSelect: (index: number) => void;
@@ -675,6 +710,11 @@ function TaskRow({
       >
         <span className="flex items-center gap-1.5 flex-wrap">
           {task.title}
+          {duplicateCounts[String(task.id)] > 0 && (
+            <span className="inline-flex items-center text-[10px] font-mono px-1 py-0.5 rounded bg-amber/10 text-amber shrink-0">
+              seen {duplicateCounts[String(task.id)]}x
+            </span>
+          )}
           {task.recurrence && task.recurrence !== "none" && (
             <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
               <RefreshCw className="w-2.5 h-2.5" />
@@ -738,6 +778,7 @@ function TaskTable({
   onSort,
   selectedIndex,
   onSelect,
+  duplicateCounts,
 }: TaskTableProps) {
   // Separate grouped vs ungrouped tasks
   const ungrouped = tasks.filter((t) => !t.groupId);
@@ -802,6 +843,7 @@ function TaskTable({
                 task={task}
                 index={index}
                 isSelected={index === selectedIndex}
+                duplicateCounts={duplicateCounts}
                 onMarkDone={onMarkDone}
                 onRowClick={onRowClick}
                 onSelect={onSelect}
@@ -836,6 +878,7 @@ function TaskTable({
                       task={task}
                       index={index}
                       isSelected={index === selectedIndex}
+                      duplicateCounts={duplicateCounts}
                       onMarkDone={onMarkDone}
                       onRowClick={onRowClick}
                       onSelect={onSelect}

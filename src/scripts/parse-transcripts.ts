@@ -3,8 +3,9 @@ dotenv.config({ override: true });
 import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { eq } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { tasks, meetings, processedTranscripts, systemStatus } from "../db/schema";
+import { findDuplicate } from "./dedup-tasks";
 import { deduplicateTranscripts } from "./transcript/dedup";
 import { extractFromTranscript } from "./transcript/llm-extract";
 import {
@@ -79,6 +80,19 @@ function saveTasks(
 ): number {
   const now = new Date().toISOString();
   for (const task of extracted) {
+    const existingTasks = db.select({ id: tasks.id, title: tasks.title })
+      .from(tasks)
+      .where(and(
+        eq(tasks.status, 'todo'),
+        task.client ? eq(tasks.client, task.client) : isNull(tasks.client)
+      ))
+      .all();
+
+    const duplicateId = findDuplicate(task.title, existingTasks);
+    if (duplicateId !== null) {
+      console.log(`  [dedup] "${task.title}" → duplicate of task ${duplicateId}`);
+    }
+
     db.insert(tasks)
       .values({
         title: task.title,
@@ -91,6 +105,8 @@ function saveTasks(
         dueDate: task.dueDate,
         groupId: task.groupId ?? null,
         groupLabel: task.groupLabel ?? null,
+        duplicateOf: duplicateId !== null ? String(duplicateId) : null,
+
         createdAt: now,
         updatedAt: now,
       })

@@ -13,6 +13,8 @@ export interface Task {
   sourceEmailId?: string | null;
   groupId?: string | null;
   groupLabel?: string | null;
+  duplicateOf?: string | null;
+
   createdAt: string | null;
   updatedAt: string | null;
 }

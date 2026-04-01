@@ -5,8 +5,10 @@ import { simpleParser } from "mailparser";
 import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { eq, lt } from "drizzle-orm";
+import { eq, lt, and, isNull } from "drizzle-orm";
 import { tasks, processedEmails, systemStatus, emailMetadata, calendarEvents } from "../db/schema";
+import { findDuplicate } from "./dedup-tasks";
+
 import { deduplicateEmails } from "./email/dedup";
 import { filterEmail, classifyEmail } from "./email/filter";
 import { extractTasksWithLLM } from "./email/llm-extract";
@@ -262,6 +264,19 @@ function saveTasks(
   const now = new Date().toISOString();
   const insertedIds: number[] = [];
   for (const task of extracted) {
+    const existingTasks = db.select({ id: tasks.id, title: tasks.title })
+      .from(tasks)
+      .where(and(
+        eq(tasks.status, 'todo'),
+        task.client ? eq(tasks.client, task.client) : isNull(tasks.client)
+      ))
+      .all();
+
+    const duplicateId = findDuplicate(task.title, existingTasks);
+    if (duplicateId !== null) {
+      console.log(`  [dedup] "${task.title}" → duplicate of task ${duplicateId}`);
+    }
+
     const result = db.insert(tasks)
       .values({
         title: task.title,
@@ -275,6 +290,7 @@ function saveTasks(
         dueDate: task.dueDate,
         groupId: task.groupId ?? null,
         groupLabel: task.groupLabel ?? null,
+        duplicateOf: duplicateId !== null ? String(duplicateId) : null,
         createdAt: now,
         updatedAt: now,
       })

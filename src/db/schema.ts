@@ -19,6 +19,8 @@ export const tasks = sqliteTable("tasks", {
   sourceEmailId: text("source_email_id"),
   groupId: text("group_id"),
   groupLabel: text("group_label"),
+  duplicateOf: text("duplicate_of"),
+
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });
