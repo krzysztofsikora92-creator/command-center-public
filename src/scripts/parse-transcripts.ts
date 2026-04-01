@@ -276,6 +276,65 @@ async function main() {
   // Write last_refresh timestamp
   db.insert(systemStatus).values({ key: "last_refresh", value: new Date().toISOString(), updatedAt: new Date().toISOString() }).onConflictDoUpdate({ target: systemStatus.key, set: { value: new Date().toISOString(), updatedAt: new Date().toISOString() } }).run();
 
+  // Generate daily briefing
+  if (!DRY_RUN && anthropic) {
+    try {
+      const today = new Date();
+      const todayStr = today.toISOString().slice(0, 10);
+      const formattedDate = today.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+
+      const openTasks = db.select().from(tasks).where(eq(tasks.status, "todo")).all();
+      const inProgressTasks = db.select().from(tasks).where(eq(tasks.status, "in_progress")).all();
+      const allOpenTasks = [...openTasks, ...inProgressTasks];
+
+      const highCount = allOpenTasks.filter((t) => t.priority === "high").length;
+      const mediumCount = allOpenTasks.filter((t) => t.priority === "medium").length;
+      const lowCount = allOpenTasks.filter((t) => t.priority === "low").length;
+
+      const dueTodayTasks = allOpenTasks.filter((t) => t.dueDate === todayStr);
+      const overdueTasks = allOpenTasks.filter((t) => t.dueDate && t.dueDate < todayStr);
+
+      const dueTodayList = dueTodayTasks.length > 0 ? dueTodayTasks.map((t) => t.title).join(", ") : "none";
+      const overdueList = overdueTasks.length > 0 ? overdueTasks.map((t) => t.title).join(", ") : "none";
+
+      const clientCounts: Record<string, number> = {};
+      for (const t of allOpenTasks) {
+        const c = t.client ?? "Unknown";
+        clientCounts[c] = (clientCounts[c] ?? 0) + 1;
+      }
+      const clientList = Object.entries(clientCounts).map(([c, n]) => `${c}: ${n} tasks`).join(", ") || "none";
+
+      const prompt = `You are a personal productivity assistant generating a morning briefing. Write 3–5 sentences summarizing what needs attention today. Be specific: use task names, client names, and deadlines. Do not use filler phrases or motivational language. Write in second person ("You have...").
+
+Current state:
+- Date: ${formattedDate}
+- Open tasks: ${allOpenTasks.length} (${highCount} high priority, ${mediumCount} medium, ${lowCount} low)
+- Due today: ${dueTodayList}
+- Overdue: ${overdueList}
+- New since last briefing: ${stats.tasksCreated} tasks extracted from ${stats.sentForExtraction} new meetings this run
+- Clients with open work: ${clientList}
+
+Write the briefing:`;
+
+      const response = await anthropic.messages.create({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 300,
+        messages: [{ role: "user", content: prompt }],
+      });
+
+      const briefingText = response.content[0].type === "text" ? response.content[0].text.trim() : "";
+      if (briefingText) {
+        db.insert(systemStatus)
+          .values({ key: "daily_briefing", value: briefingText, updatedAt: new Date().toISOString() })
+          .onConflictDoUpdate({ target: systemStatus.key, set: { value: briefingText, updatedAt: new Date().toISOString() } })
+          .run();
+        console.log("Daily briefing generated.");
+      }
+    } catch (err) {
+      console.warn("Warning: failed to generate daily briefing:", err);
+    }
+  }
+
   printSummary(stats);
   sqlite.close();
 }

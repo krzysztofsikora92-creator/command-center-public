@@ -12,6 +12,10 @@ import { NotesPanel } from "@/components/panels/notes";
 import { getNotes } from "@/components/panels/notes/actions";
 import type { Note } from "@/components/panels/notes/types";
 import { OverviewStats } from "@/components/stats/OverviewStats";
+import { DailyBriefing } from "@/components/DailyBriefing";
+import { db } from "@/db";
+import { systemStatus } from "@/db/schema";
+import { eq } from "drizzle-orm";
 
 interface DashboardPageProps {
   searchParams: Promise<{ view?: string; client?: string }>;
@@ -59,6 +63,7 @@ export default async function DashboardPage({
   }
 
   const greeting = getGreeting();
+  const dailyBriefing = getDailyBriefing();
 
   return (
     <div className="space-y-5">
@@ -66,11 +71,17 @@ export default async function DashboardPage({
         <h1 className="text-xl font-semibold tracking-tight">
           {greeting}
         </h1>
-        <p className="text-sm text-muted-foreground mt-0.5">
-          {view
-            ? `Viewing by ${view}${client ? ` — ${client}` : ""}`
-            : "Here\u2019s what\u2019s happening across your projects."}
-        </p>
+        {view ? (
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {`Viewing by ${view}${client ? ` — ${client}` : ""}`}
+          </p>
+        ) : dailyBriefing ? (
+          <DailyBriefing text={dailyBriefing} />
+        ) : (
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {"Here\u2019s what\u2019s happening across your projects."}
+          </p>
+        )}
       </header>
 
       <OverviewStats />
@@ -120,4 +131,13 @@ function getGreeting(): string {
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";
+}
+
+function getDailyBriefing(): string | null {
+  try {
+    const row = db.select().from(systemStatus).where(eq(systemStatus.key, "daily_briefing")).get() as { value: string | null } | undefined;
+    return row?.value ?? null;
+  } catch {
+    return null;
+  }
 }
