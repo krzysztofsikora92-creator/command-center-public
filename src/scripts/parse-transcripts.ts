@@ -65,6 +65,8 @@ function saveMeeting(
     .run();
 }
 
+const MY_NAMES = ["krzysztof", "krzysztof sikora"];
+
 function saveTasks(
   db: ReturnType<typeof drizzle>,
   extracted: {
@@ -73,13 +75,24 @@ function saveTasks(
     client: string | null;
     priority: string;
     dueDate: string | null;
+    owner?: string | null;
     groupId?: string | null;
     groupLabel?: string | null;
   }[],
   notionPageId: string,
 ): number {
   const now = new Date().toISOString();
+  let saved = 0;
   for (const task of extracted) {
+    // Skip tasks assigned to someone other than Krzysztof
+    if (task.owner) {
+      const ownerNorm = task.owner.toLowerCase().trim();
+      const isMyTask = MY_NAMES.some((n) => ownerNorm.includes(n));
+      if (!isMyTask) {
+        console.log(`  [skip] "${task.title}" — assigned to ${task.owner}`);
+        continue;
+      }
+    }
     const existingTasks = db.select({ id: tasks.id, title: tasks.title })
       .from(tasks)
       .where(and(
@@ -106,13 +119,13 @@ function saveTasks(
         groupId: task.groupId ?? null,
         groupLabel: task.groupLabel ?? null,
         duplicateOf: duplicateId !== null ? String(duplicateId) : null,
-
         createdAt: now,
         updatedAt: now,
       })
       .run();
+    saved++;
   }
-  return extracted.length;
+  return saved;
 }
 
 // ── Retry errors ──
