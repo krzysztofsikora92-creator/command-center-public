@@ -23,9 +23,12 @@ Priority assignment rules:
 Default to MEDIUM only when there are genuinely no signals pointing to HIGH or LOW. Aim for roughly 20-30% HIGH, 40-50% MEDIUM, 20-30% LOW across a typical batch.
 - due_date: string or null (ISO date format if a deadline is mentioned or implied, null otherwise)
 - owner: string or null (who needs to do this — should be "Krzysztof" or null for tasks in this list)
+- "group_id": optional string slug like "linkedin-content-batch" — only set if task is part of a batch of related tasks discussed together
+- "group_label": optional human-readable label like "LinkedIn content batch" — required if group_id is set
 
 Rules:
 - Extract only genuinely actionable items that Krzysztof himself must do. Ignore tasks belonging to other people, pleasantries, status updates with no ask directed at Krzysztof, and informational context.
+- Task grouping: When multiple tasks are clearly part of the same work stream or batch (e.g., several LinkedIn posts, a set of reports), assign them the same group_id slug and group_label. Only group genuinely related tasks. Do not group tasks just because they share a client.
 - If the email contains no tasks for Krzysztof, return an empty array.
 - A single email can contain multiple tasks.
 - NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting, call, workshop, or event. Tasks like "Attend X workshop", "Join X call", "Show up to X meeting" are calendar events, not work tasks — skip them entirely. Only extract tasks that require actual work output (send, write, review, prepare, follow up, etc.).
@@ -95,6 +98,8 @@ export async function extractTasksWithLLM(
         priority: validatePriority(t.priority),
         dueDate: t.due_date ? String(t.due_date) : null,
         owner: t.owner ? String(t.owner) : null,
+        groupId: t.group_id ? String(t.group_id) : null,
+        groupLabel: t.group_label ? String(t.group_label) : null,
       }),
     )
     .filter((t) => {

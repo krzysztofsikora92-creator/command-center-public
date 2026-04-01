@@ -72,6 +72,8 @@ function saveTasks(
     client: string | null;
     priority: string;
     dueDate: string | null;
+    groupId?: string | null;
+    groupLabel?: string | null;
   }[],
   notionPageId: string,
 ): number {
@@ -87,6 +89,8 @@ function saveTasks(
         source: "meeting",
         sourceRef: notionPageId,
         dueDate: task.dueDate,
+        groupId: task.groupId ?? null,
+        groupLabel: task.groupLabel ?? null,
         createdAt: now,
         updatedAt: now,
       })

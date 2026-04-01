@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { PanelShell } from "@/components/panels/PanelShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +8,7 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
+  ChevronRight,
   ArrowUpDown,
   X,
   Calendar,
@@ -618,6 +619,116 @@ function SortHeader({
   );
 }
 
+function TaskRow({
+  task,
+  index,
+  isSelected,
+  onMarkDone,
+  onRowClick,
+  onSelect,
+}: {
+  task: Task;
+  index: number;
+  isSelected: boolean;
+  onMarkDone: (task: Task) => void;
+  onRowClick: (task: Task) => void;
+  onSelect: (index: number) => void;
+}) {
+  return (
+    <tr
+      key={task.id}
+      className={cn(
+        "border-b border-border/50 last:border-0 hover:bg-accent/30 transition-colors cursor-pointer group",
+        isSelected && "border-l-2 border-primary bg-accent/20",
+      )}
+      onClick={() => {
+        onSelect(index);
+        onRowClick(task);
+      }}
+    >
+      <td className={cn("py-2 pr-3", isSelected ? "pl-2" : "pl-4")}>
+        <button
+          aria-label={
+            task.status === "done" ? "Mark as to do" : "Mark as done"
+          }
+          className={cn(
+            "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
+            task.status === "done"
+              ? "bg-emerald border-emerald text-primary-foreground"
+              : "border-white/40 bg-white/8 hover:border-white/70 text-transparent hover:text-white/60",
+          )}
+          onClick={(e) => {
+            e.stopPropagation();
+            onMarkDone(task);
+          }}
+        >
+          <Check className="w-3 h-3" />
+        </button>
+      </td>
+      <td
+        className={cn(
+          "py-2 pr-3 font-medium",
+          task.status === "done"
+            ? "text-muted-foreground line-through"
+            : "text-foreground",
+        )}
+      >
+        <span className="flex items-center gap-1.5 flex-wrap">
+          {task.title}
+          {task.recurrence && task.recurrence !== "none" && (
+            <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
+              <RefreshCw className="w-2.5 h-2.5" />
+              {RECURRENCE_LABELS[task.recurrence]}
+            </span>
+          )}
+        </span>
+      </td>
+      <td className="py-2 pr-3 text-muted-foreground">
+        {task.client ?? "\u2014"}
+      </td>
+      <td className="py-2 pr-3">
+        {task.priority ? (
+          <span className="inline-flex items-center gap-1.5">
+            <span
+              className={cn(
+                "w-1.5 h-1.5 rounded-full",
+                PRIORITY_DOT[task.priority],
+              )}
+            />
+            <span className="capitalize">{task.priority}</span>
+          </span>
+        ) : (
+          "\u2014"
+        )}
+      </td>
+      <td className="py-2 pr-3">
+        {task.status ? (
+          <span
+            className={cn(
+              "font-mono text-[11px]",
+              STATUS_COLORS[task.status],
+            )}
+          >
+            {STATUS_LABELS[task.status] ?? task.status}
+          </span>
+        ) : (
+          "\u2014"
+        )}
+      </td>
+      <td className="py-2 pr-3 font-mono">
+        {(() => {
+          const status = getDueDateStatus(task.dueDate);
+          const cls = status === 'overdue' ? 'text-coral' : status === 'today' ? 'text-amber' : 'text-muted-foreground';
+          return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
+        })()}
+      </td>
+      <td className="py-2 pr-4">
+        <SourceIcon source={task.source} />
+      </td>
+    </tr>
+  );
+}
+
 function TaskTable({
   tasks,
   onMarkDone,
@@ -628,6 +739,46 @@ function TaskTable({
   selectedIndex,
   onSelect,
 }: TaskTableProps) {
+  // Separate grouped vs ungrouped tasks
+  const ungrouped = tasks.filter((t) => !t.groupId);
+  const groupedTasks = tasks.filter((t) => t.groupId);
+
+  // Build a map of groupId → tasks[], preserving original order
+  const groupMap = new Map<string, { label: string; tasks: Task[] }>();
+  for (const task of groupedTasks) {
+    const gid = task.groupId!;
+    if (!groupMap.has(gid)) {
+      groupMap.set(gid, { label: task.groupLabel ?? gid, tasks: [] });
+    }
+    groupMap.get(gid)!.tasks.push(task);
+  }
+
+  // Default collapse state: groups with > 2 tasks collapsed, ≤ 2 expanded
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(() => {
+    const s = new Set<string>();
+    for (const [gid, { tasks: gtasks }] of groupMap) {
+      if (gtasks.length > 2) s.add(gid);
+    }
+    return s;
+  });
+
+  function toggleGroup(gid: string) {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(gid)) next.delete(gid);
+      else next.add(gid);
+      return next;
+    });
+  }
+
+  // Build a flat list for index tracking (ungrouped first, then groups in order)
+  // We need a global index for keyboard navigation: ungrouped tasks get indices,
+  // grouped task rows also count but group header rows don't.
+  const flatRows: Task[] = [
+    ...ungrouped,
+    ...[...groupMap.values()].flatMap(({ tasks: gtasks }) => gtasks),
+  ];
+
   return (
     <div className="overflow-x-auto -mx-4">
       <table className="w-full text-[13px]">
@@ -643,100 +794,55 @@ function TaskTable({
           </tr>
         </thead>
         <tbody>
-          {tasks.map((task, index) => {
-            const isSelected = index === selectedIndex;
+          {ungrouped.map((task) => {
+            const index = flatRows.indexOf(task);
             return (
-              <tr
+              <TaskRow
                 key={task.id}
-                className={cn(
-                  "border-b border-border/50 last:border-0 hover:bg-accent/30 transition-colors cursor-pointer group",
-                  isSelected && "border-l-2 border-primary bg-accent/20",
-                )}
-                onClick={() => {
-                  onSelect(index);
-                  onRowClick(task);
-                }}
-              >
-                <td className={cn("py-2 pr-3", isSelected ? "pl-2" : "pl-4")}>
-                  <button
-                    aria-label={
-                      task.status === "done" ? "Mark as to do" : "Mark as done"
-                    }
-                    className={cn(
-                      "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
-                      task.status === "done"
-                        ? "bg-emerald border-emerald text-primary-foreground"
-                        : "border-white/40 bg-white/8 hover:border-white/70 text-transparent hover:text-white/60",
-                    )}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onMarkDone(task);
-                    }}
-                  >
-                    <Check className="w-3 h-3" />
-                  </button>
-                </td>
-                <td
-                  className={cn(
-                    "py-2 pr-3 font-medium",
-                    task.status === "done"
-                      ? "text-muted-foreground line-through"
-                      : "text-foreground",
-                  )}
+                task={task}
+                index={index}
+                isSelected={index === selectedIndex}
+                onMarkDone={onMarkDone}
+                onRowClick={onRowClick}
+                onSelect={onSelect}
+              />
+            );
+          })}
+          {[...groupMap.entries()].map(([groupId, { label: groupLabel, tasks: gtasks }]) => {
+            const collapsed = collapsedGroups.has(groupId);
+            const todoCount = gtasks.filter((t) => t.status !== "done").length;
+            const doneCount = gtasks.filter((t) => t.status === "done").length;
+            return (
+              <React.Fragment key={`group-${groupId}`}>
+                <tr
+                  className="bg-secondary/30 cursor-pointer hover:bg-secondary/50"
+                  onClick={() => toggleGroup(groupId)}
                 >
-                  <span className="flex items-center gap-1.5 flex-wrap">
-                    {task.title}
-                    {task.recurrence && task.recurrence !== "none" && (
-                      <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
-                        <RefreshCw className="w-2.5 h-2.5" />
-                        {RECURRENCE_LABELS[task.recurrence]}
-                      </span>
-                    )}
-                  </span>
-                </td>
-                <td className="py-2 pr-3 text-muted-foreground">
-                  {task.client ?? "\u2014"}
-                </td>
-                <td className="py-2 pr-3">
-                  {task.priority ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <span
-                        className={cn(
-                          "w-1.5 h-1.5 rounded-full",
-                          PRIORITY_DOT[task.priority],
-                        )}
-                      />
-                      <span className="capitalize">{task.priority}</span>
-                    </span>
-                  ) : (
-                    "\u2014"
-                  )}
-                </td>
-                <td className="py-2 pr-3">
-                  {task.status ? (
-                    <span
-                      className={cn(
-                        "font-mono text-[11px]",
-                        STATUS_COLORS[task.status],
-                      )}
-                    >
-                      {STATUS_LABELS[task.status] ?? task.status}
-                    </span>
-                  ) : (
-                    "\u2014"
-                  )}
-                </td>
-                <td className="py-2 pr-3 font-mono">
-                  {(() => {
-                    const status = getDueDateStatus(task.dueDate);
-                    const cls = status === 'overdue' ? 'text-coral' : status === 'today' ? 'text-amber' : 'text-muted-foreground';
-                    return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
-                  })()}
-                </td>
-                <td className="py-2 pr-4">
-                  <SourceIcon source={task.source} />
-                </td>
-              </tr>
+                  <td className="py-1.5 pl-4" colSpan={1}>
+                    <ChevronRight className={cn("w-3.5 h-3.5 transition-transform", !collapsed && "rotate-90")} />
+                  </td>
+                  <td className="py-1.5 pr-3 font-medium text-[13px]" colSpan={4}>
+                    {groupLabel}
+                  </td>
+                  <td className="py-1.5 pr-4 text-muted-foreground text-[11px] font-mono" colSpan={2}>
+                    {todoCount} to do{doneCount > 0 ? `, ${doneCount} done` : ""}
+                  </td>
+                </tr>
+                {!collapsed && gtasks.map((task) => {
+                  const index = flatRows.indexOf(task);
+                  return (
+                    <TaskRow
+                      key={task.id}
+                      task={task}
+                      index={index}
+                      isSelected={index === selectedIndex}
+                      onMarkDone={onMarkDone}
+                      onRowClick={onRowClick}
+                      onSelect={onSelect}
+                    />
+                  );
+                })}
+              </React.Fragment>
             );
           })}
         </tbody>

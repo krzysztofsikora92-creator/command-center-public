@@ -122,6 +122,8 @@ interface CreateTaskInput {
   dueDate?: string;
   recurrence?: "none" | "weekly" | "biweekly" | "monthly";
   recurrenceDayOfWeek?: number;
+  groupId?: string;
+  groupLabel?: string;
 }
 
 export async function recalculatePriorities(): Promise<{ updated: number }> {
@@ -193,6 +195,8 @@ export async function createTask(
         dueDate,
         recurrence,
         recurrenceDayOfWeek: input.recurrenceDayOfWeek ?? null,
+        groupId: input.groupId ?? null,
+        groupLabel: input.groupLabel ?? null,
         createdAt: now,
         updatedAt: now,
       })

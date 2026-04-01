@@ -24,6 +24,8 @@ Priority assignment rules:
 Default to MEDIUM only when there are genuinely no signals pointing to HIGH or LOW. Aim for roughly 20-30% HIGH, 40-50% MEDIUM, 20-30% LOW across a typical batch.
 - due_date: string or null (ISO date format, inferred from phrases like "by Friday", "next week". Use the meeting date as reference.)
 - owner: string or null (the specific person who must do this task)
+- "group_id": optional string slug like "linkedin-content-batch" — only set if task is part of a batch of related tasks discussed together
+- "group_label": optional human-readable label like "LinkedIn content batch" — required if group_id is set
 
 OWNER DETECTION RULES (critical, follow precisely):
 The transcript format is "HH:MM Speaker: dialogue". Use the speaker labels to determine WHO is committing to do what.
@@ -47,6 +49,7 @@ Apply in this order:
 4. If no client can be determined, set client to null
 
 TASK EXTRACTION RULES:
+- Task grouping: When multiple tasks are clearly part of the same work stream or batch (e.g., several LinkedIn posts, a set of reports), assign them the same group_id slug and group_label. Only group genuinely related tasks. Do not group tasks just because they share a client.
 - Extract only tasks with clear ownership or implied ownership. Skip vague group intentions.
 - NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting or event. Only extract tasks requiring actual work output.
 - If Tactiq already extracted action items, use them as a starting point but also scan the full transcript for items Tactiq may have missed.
@@ -108,6 +111,8 @@ export async function extractFromTranscript(
             priority: validatePriority(t.priority),
             dueDate: t.due_date ? String(t.due_date) : null,
             owner: t.owner ? String(t.owner) : null,
+            groupId: t.group_id ? String(t.group_id) : null,
+            groupLabel: t.group_label ? String(t.group_label) : null,
           }),
         )
       : [];

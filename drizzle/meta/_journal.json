@@ -45,6 +45,13 @@
       "breakpoints": true
     },
     {"idx": 6, "version": "6", "when": 1775042707413, "tag": "0006_wakeful_mindworm", "breakpoints": true},
-    {"idx": 7, "version": "6", "when": 1775042618531, "tag": "0007_nosy_wind_dancer", "breakpoints": true}
+    {"idx": 7, "version": "6", "when": 1775042618531, "tag": "0007_nosy_wind_dancer", "breakpoints": true},
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1775042900000,
+      "tag": "0008_amazing_darkstar",
+      "breakpoints": true
+    }
   ]
 }

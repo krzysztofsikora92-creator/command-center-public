@@ -42,6 +42,8 @@ export interface ExtractedTask {
   priority: "high" | "medium" | "low";
   dueDate: string | null;
   owner: string | null;
+  groupId?: string | null;
+  groupLabel?: string | null;
 }
 
 export type ProcessedResult =

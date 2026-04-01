@@ -17,6 +17,8 @@ export const tasks = sqliteTable("tasks", {
   }),
   recurrenceDayOfWeek: integer("recurrence_day_of_week"),
   sourceEmailId: text("source_email_id"),
+  groupId: text("group_id"),
+  groupLabel: text("group_label"),
   createdAt: text("created_at"),
   updatedAt: text("updated_at"),
 });

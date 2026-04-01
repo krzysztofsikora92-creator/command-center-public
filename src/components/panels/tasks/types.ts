@@ -11,6 +11,8 @@ export interface Task {
   recurrence: "none" | "weekly" | "biweekly" | "monthly" | null;
   recurrenceDayOfWeek: number | null;
   sourceEmailId?: string | null;
+  groupId?: string | null;
+  groupLabel?: string | null;
   createdAt: string | null;
   updatedAt: string | null;
 }

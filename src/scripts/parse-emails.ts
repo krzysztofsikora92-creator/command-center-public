@@ -252,6 +252,8 @@ function saveTasks(
     client: string | null;
     priority: string;
     dueDate: string | null;
+    groupId?: string | null;
+    groupLabel?: string | null;
   }[],
   source: string,
   messageId: string,
@@ -271,6 +273,8 @@ function saveTasks(
         sourceRef: messageId,
         sourceEmailId: sourceEmailId ?? null,
         dueDate: task.dueDate,
+        groupId: task.groupId ?? null,
+        groupLabel: task.groupLabel ?? null,
         createdAt: now,
         updatedAt: now,
       })
