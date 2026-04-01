@@ -5,8 +5,8 @@ import { simpleParser } from "mailparser";
 import Anthropic from "@anthropic-ai/sdk";
 import Database from "better-sqlite3";
 import { drizzle } from "drizzle-orm/better-sqlite3";
-import { eq } from "drizzle-orm";
-import { tasks, processedEmails, systemStatus, emailMetadata } from "../db/schema";
+import { eq, lt } from "drizzle-orm";
+import { tasks, processedEmails, systemStatus, emailMetadata, calendarEvents } from "../db/schema";
 import { deduplicateEmails } from "./email/dedup";
 import { filterEmail, classifyEmail } from "./email/filter";
 import { extractTasksWithLLM } from "./email/llm-extract";
@@ -581,6 +581,53 @@ Write the briefing:`;
       }
     } catch (err) {
       console.warn("Warning: failed to generate daily briefing:", err);
+    }
+  }
+
+  // Fetch calendar events
+  if (!DRY_RUN) {
+    try {
+      const icsUrl = process.env.CALENDAR_ICS_URL;
+      if (icsUrl) {
+        const { fetchCalendarEvents } = await import("./calendar/fetch");
+        const events = await fetchCalendarEvents(icsUrl);
+        const fetchedAt = new Date().toISOString();
+        for (const ev of events) {
+          db.insert(calendarEvents)
+            .values({
+              id: ev.id,
+              title: ev.title,
+              startTime: ev.startTime,
+              endTime: ev.endTime,
+              location: ev.location,
+              attendees: JSON.stringify(ev.attendees),
+              calendarSource: ev.calendarSource,
+              fetchedAt,
+            })
+            .onConflictDoUpdate({
+              target: calendarEvents.id,
+              set: {
+                title: ev.title,
+                startTime: ev.startTime,
+                endTime: ev.endTime,
+                location: ev.location,
+                attendees: JSON.stringify(ev.attendees),
+                calendarSource: ev.calendarSource,
+                fetchedAt,
+              },
+            })
+            .run();
+        }
+        // Delete events older than yesterday
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        db.delete(calendarEvents)
+          .where(lt(calendarEvents.startTime, yesterday.toISOString()))
+          .run();
+        console.log(`Calendar: ${events.length} event(s) synced`);
+      }
+    } catch (err) {
+      console.warn("Calendar sync failed:", err);
     }
   }
 

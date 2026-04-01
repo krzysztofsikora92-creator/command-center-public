@@ -19,6 +19,8 @@ import { eq } from "drizzle-orm";
 import { ClientProfileCards } from "@/components/panels/client-profiles";
 import { getClientProfiles } from "@/components/panels/client-profiles/actions";
 import type { ClientProfileWithStats } from "@/components/panels/client-profiles/actions";
+import { getCalendarEvents } from "@/components/panels/calendar/actions";
+import type { CalendarEventRow } from "@/components/panels/calendar/actions";
 
 interface DashboardPageProps {
   searchParams: Promise<{ view?: string; client?: string }>;
@@ -74,6 +76,13 @@ export default async function DashboardPage({
     }
   }
 
+  let calendarEventsData: CalendarEventRow[] = [];
+  try {
+    calendarEventsData = await getCalendarEvents();
+  } catch {
+    calendarEventsData = [];
+  }
+
   const greeting = getGreeting();
   const dailyBriefing = getDailyBriefing();
 
@@ -116,6 +125,7 @@ export default async function DashboardPage({
           <MeetingsPanel
             meetings={meetingsData}
             tasks={tasks}
+            calendarEvents={calendarEventsData}
             error={meetingsError}
             initialView={view}
             initialClient={client}

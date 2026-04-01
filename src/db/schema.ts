@@ -106,3 +106,14 @@ export const clientProfiles = sqliteTable("client_profiles", {
   notes: text("notes"),
   updatedAt: text("updated_at"),
 });
+
+export const calendarEvents = sqliteTable("calendar_events", {
+  id: text("id").primaryKey(), // Google Calendar event ID
+  title: text("title"),
+  startTime: text("start_time"), // ISO datetime
+  endTime: text("end_time"), // ISO datetime
+  location: text("location"),
+  attendees: text("attendees"), // JSON array of email strings
+  calendarSource: text("calendar_source"),
+  fetchedAt: text("fetched_at"),
+});

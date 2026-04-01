@@ -20,12 +20,14 @@ import {
 } from "./utils";
 import type { Meeting } from "./types";
 import type { Task } from "@/components/panels/tasks/types";
+import type { CalendarEventRow } from "@/components/panels/calendar/actions";
 
 const MAX_VISIBLE = 10;
 
 interface MeetingsPanelProps {
   meetings: Meeting[];
   tasks: Task[];
+  calendarEvents?: CalendarEventRow[];
   loading?: boolean;
   error?: string | null;
   initialView?: string;
@@ -36,6 +38,7 @@ interface MeetingsPanelProps {
 export function MeetingsPanel({
   meetings,
   tasks,
+  calendarEvents,
   loading,
   error,
   initialView,
@@ -67,6 +70,8 @@ export function MeetingsPanel({
       error={error}
       fullPage={fullPage}
     >
+      <TodaysSchedule events={calendarEvents ?? []} />
+      <hr className="border-border/50 my-3" />
       {meetings.length === 0 && !loading && !error ? (
         <p className="text-sm text-muted-foreground">No meetings found.</p>
       ) : sorted.length === 0 ? (
@@ -113,6 +118,127 @@ export function MeetingsPanel({
     </PanelShell>
   );
 }
+
+// ── Today's Schedule ──
+
+function formatEventTime(iso: string): string {
+  const d = new Date(iso);
+  const hours = d.getHours();
+  const minutes = d.getMinutes();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  const h = hours % 12 || 12;
+  const m = minutes.toString().padStart(2, "0");
+  return `${h}:${m} ${ampm}`;
+}
+
+function formatDuration(startIso: string, endIso: string): string {
+  const diffMs = new Date(endIso).getTime() - new Date(startIso).getTime();
+  const totalMinutes = Math.round(diffMs / 60000);
+  if (totalMinutes <= 0) return "";
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hours > 0 && mins > 0) return `${hours}h ${mins}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${mins}m`;
+}
+
+function isHappeningNow(startIso: string, endIso: string): boolean {
+  const now = Date.now();
+  return now >= new Date(startIso).getTime() && now < new Date(endIso).getTime();
+}
+
+function isTomorrow(startIso: string): boolean {
+  const eventDate = new Date(startIso);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return (
+    eventDate.getFullYear() === tomorrow.getFullYear() &&
+    eventDate.getMonth() === tomorrow.getMonth() &&
+    eventDate.getDate() === tomorrow.getDate()
+  );
+}
+
+interface TodaysScheduleProps {
+  events: CalendarEventRow[];
+}
+
+function TodaysSchedule({ events }: TodaysScheduleProps) {
+  const todayEvents = events.filter(
+    (e) => e.startTime && !isTomorrow(e.startTime)
+  );
+  const tomorrowEvents = events.filter(
+    (e) => e.startTime && isTomorrow(e.startTime)
+  );
+
+  return (
+    <div>
+      <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
+        Today&apos;s Schedule
+      </p>
+      {todayEvents.length === 0 && tomorrowEvents.length === 0 ? (
+        <p className="text-xs text-muted-foreground">No events today.</p>
+      ) : (
+        <div className="space-y-1">
+          {todayEvents.map((ev) => {
+            const now = ev.startTime && ev.endTime && isHappeningNow(ev.startTime, ev.endTime);
+            const duration =
+              ev.startTime && ev.endTime
+                ? formatDuration(ev.startTime, ev.endTime)
+                : "";
+            return (
+              <div
+                key={ev.id}
+                className={cn(
+                  "rounded px-2 py-1.5 text-xs flex items-baseline gap-2",
+                  now
+                    ? "bg-primary/10 border-l-2 border-primary"
+                    : "border-l-2 border-transparent"
+                )}
+              >
+                <span className="font-mono text-muted-foreground shrink-0">
+                  {ev.startTime ? formatEventTime(ev.startTime) : ""}
+                </span>
+                <span className="flex-1 font-medium truncate">{ev.title ?? "(No title)"}</span>
+                {duration && (
+                  <span className="text-muted-foreground/70 shrink-0">{duration}</span>
+                )}
+              </div>
+            );
+          })}
+          {tomorrowEvents.length > 0 && (
+            <>
+              <p className="text-[10px] font-mono text-muted-foreground/60 uppercase tracking-wider mt-2 mb-1">
+                Tomorrow
+              </p>
+              {tomorrowEvents.map((ev) => {
+                const duration =
+                  ev.startTime && ev.endTime
+                    ? formatDuration(ev.startTime, ev.endTime)
+                    : "";
+                return (
+                  <div
+                    key={ev.id}
+                    className="rounded px-2 py-1.5 text-xs flex items-baseline gap-2 border-l-2 border-transparent opacity-70"
+                  >
+                    <span className="font-mono text-muted-foreground shrink-0">
+                      {ev.startTime ? formatEventTime(ev.startTime) : ""}
+                    </span>
+                    <span className="flex-1 font-medium truncate">{ev.title ?? "(No title)"}</span>
+                    {duration && (
+                      <span className="text-muted-foreground/70 shrink-0">{duration}</span>
+                    )}
+                  </div>
+                );
+              })}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Meeting Cards ──
 
 interface MeetingCardProps {
   meeting: Meeting;
