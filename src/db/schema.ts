@@ -87,3 +87,11 @@ export const systemStatus = sqliteTable("system_status", {
   value: text("value"),
   updatedAt: text("updated_at"),
 });
+
+export const clientProfiles = sqliteTable("client_profiles", {
+  id: text("id").primaryKey(), // client name, e.g. "Innocap"
+  keyContacts: text("key_contacts"), // JSON array: [{"name":"Kelly","role":"Marketing Manager"},...]
+  currentFocus: text("current_focus"),
+  notes: text("notes"),
+  updatedAt: text("updated_at"),
+});

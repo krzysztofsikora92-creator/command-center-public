@@ -16,6 +16,9 @@ import { DailyBriefing } from "@/components/DailyBriefing";
 import { db } from "@/db";
 import { systemStatus } from "@/db/schema";
 import { eq } from "drizzle-orm";
+import { ClientProfileCards } from "@/components/panels/client-profiles";
+import { getClientProfiles } from "@/components/panels/client-profiles/actions";
+import type { ClientProfileWithStats } from "@/components/panels/client-profiles/actions";
 
 interface DashboardPageProps {
   searchParams: Promise<{ view?: string; client?: string }>;
@@ -62,6 +65,15 @@ export default async function DashboardPage({
     notesError = "Could not load notes from database";
   }
 
+  let clientProfilesData: ClientProfileWithStats[] = [];
+  if (view === "client") {
+    try {
+      clientProfilesData = await getClientProfiles();
+    } catch {
+      clientProfilesData = [];
+    }
+  }
+
   const greeting = getGreeting();
   const dailyBriefing = getDailyBriefing();
 
@@ -85,6 +97,10 @@ export default async function DashboardPage({
       </header>
 
       <OverviewStats />
+
+      {view === "client" && clientProfilesData.length > 0 && (
+        <ClientProfileCards profiles={clientProfilesData} />
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
         <div id="tasks" className="lg:col-span-2 xl:col-span-2 scroll-mt-5">
