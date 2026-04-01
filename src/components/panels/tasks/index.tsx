@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { PanelShell } from "@/components/panels/PanelShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -77,6 +77,59 @@ function sortTasks(
   return sorted;
 }
 
+// ── Client inference ──
+
+const CLIENT_KEYWORDS: Record<string, string[]> = {
+  'Innocap': ['innocap', 'kelly', 'françois', 'josh', 'zoe', 'katharina', 'danielle', 'orla', 'pierre'],
+  'Tech To The Rescue': ['tttr', 'tech to the rescue', 'ana', 'carol', 'angie'],
+};
+
+function inferClient(title: string): string | null {
+  const lower = title.toLowerCase();
+  for (const [client, keywords] of Object.entries(CLIENT_KEYWORDS)) {
+    if (keywords.some(kw => lower.includes(kw))) return client;
+  }
+  return null;
+}
+
+// ── Date extraction ──
+
+function extractDueDate(title: string): string | null {
+  const today = new Date();
+  const lower = title.toLowerCase();
+
+  if (/by tomorrow/.test(lower)) {
+    const d = new Date(today); d.setDate(today.getDate() + 1);
+    return d.toISOString().slice(0, 10);
+  }
+  if (/by (end of week|eow|eod)/.test(lower)) {
+    const d = new Date(today);
+    const day = d.getDay();
+    d.setDate(d.getDate() + (5 - day + 7) % 7 || 7);
+    return d.toISOString().slice(0, 10);
+  }
+  const dayMatch = lower.match(/by (monday|tuesday|wednesday|thursday|friday|saturday|sunday)/);
+  if (dayMatch) {
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    const target = days.indexOf(dayMatch[1]);
+    const current = today.getDay();
+    const diff = (target - current + 7) % 7 || 7;
+    const d = new Date(today); d.setDate(today.getDate() + diff);
+    return d.toISOString().slice(0, 10);
+  }
+  const monthMatch = lower.match(/due (jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]* (\d{1,2})/);
+  if (monthMatch) {
+    const months: Record<string, number> = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    const year = today.getFullYear();
+    const d = new Date(year, months[monthMatch[1]], parseInt(monthMatch[2]));
+    return d.toISOString().slice(0, 10);
+  }
+  const isoMatch = title.match(/\b(\d{4}-\d{2}-\d{2})\b/);
+  if (isoMatch) return isoMatch[1];
+
+  return null;
+}
+
 interface TasksPanelProps {
   tasks: Task[];
   loading?: boolean;
@@ -105,6 +158,16 @@ export function TasksPanel({
   const [localTasks, setLocalTasks] = useState(tasks);
   const [sortCol, setSortCol] = useState<SortColumn>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
+
+  // Quick capture state
+  const [captureValue, setCaptureValue] = useState("");
+  const [captureSubmitting, setCaptureSubmitting] = useState(false);
+  const [showToast, setShowToast] = useState(false);
+  const captureRef = useRef<HTMLInputElement>(null);
+
+  // Keyboard shortcuts state
+  const [selectedIndex, setSelectedIndex] = useState(-1);
+  const [showHelp, setShowHelp] = useState(false);
 
   function handleSort(col: SortColumn) {
     if (sortCol === col) {
@@ -139,7 +202,6 @@ export function TasksPanel({
     const newStatus = task.status === "done" ? "todo" : "done";
     await updateTaskStatus(task.id, newStatus);
     if (newStatus === "done") {
-      // Show the green tick briefly, then remove from the board
       setLocalTasks((prev) =>
         prev.map((t) =>
           t.id === task.id
@@ -160,6 +222,117 @@ export function TasksPanel({
       );
     }
   }
+
+  async function handleQuickCapture(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key !== "Enter") return;
+    const title = captureValue.trim();
+    if (!title) return;
+
+    setCaptureSubmitting(true);
+    try {
+      const client = inferClient(title) ?? undefined;
+      const dueDate = extractDueDate(title) ?? undefined;
+      const result = await createTask({
+        title,
+        priority: "medium",
+        status: "todo",
+        source: "manual",
+        client,
+        dueDate,
+      });
+
+      const now = new Date().toISOString();
+      const newTask: Task = {
+        id: result.id,
+        title,
+        description: null,
+        client: client ?? null,
+        priority: "medium",
+        status: "todo",
+        source: "manual",
+        sourceRef: null,
+        dueDate: dueDate ?? null,
+        recurrence: null,
+        recurrenceDayOfWeek: null,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      setLocalTasks((prev) => [newTask, ...prev]);
+      setCaptureValue("");
+
+      setShowToast(true);
+      setTimeout(() => setShowToast(false), 2000);
+    } finally {
+      setCaptureSubmitting(false);
+    }
+  }
+
+  // Keyboard shortcuts
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement;
+      const isEditable =
+        target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.contentEditable === "true";
+
+      // Allow 'n' to focus capture input even when not editable
+      if (e.key === "n" && !isEditable) {
+        e.preventDefault();
+        captureRef.current?.focus();
+        return;
+      }
+
+      if (isEditable) return;
+
+      switch (e.key) {
+        case "j":
+          e.preventDefault();
+          setSelectedIndex((i) => Math.min(i + 1, displayed.length - 1));
+          break;
+        case "k":
+          e.preventDefault();
+          setSelectedIndex((i) => Math.max(i - 1, -1));
+          break;
+        case "Enter":
+          if (selectedIndex >= 0 && displayed[selectedIndex]) {
+            setDetailTask(displayed[selectedIndex]);
+          }
+          break;
+        case "Escape":
+          if (showHelp) {
+            setShowHelp(false);
+          } else {
+            setDetailTask(null);
+          }
+          break;
+        case "d":
+          if (selectedIndex >= 0 && displayed[selectedIndex]) {
+            e.preventDefault();
+            handleMarkDone(displayed[selectedIndex]);
+          }
+          break;
+        case "?":
+          e.preventDefault();
+          setShowHelp((v) => !v);
+          break;
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [displayed, selectedIndex, showHelp],
+  );
+
+  useEffect(() => {
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [handleKeyDown]);
+
+  // Reset selection when displayed list changes
+  useEffect(() => {
+    setSelectedIndex(-1);
+  }, [filters, sortCol, sortDir, expanded]);
 
   return (
     <PanelShell
@@ -183,12 +356,27 @@ export function TasksPanel({
       {localTasks.length === 0 && !loading && !error ? (
         <p className="text-sm text-muted-foreground">No tasks found.</p>
       ) : (
-        <>
+        <div className="relative">
           <TaskFiltersBar
             filters={filters}
             clients={clients}
             onFilterChange={setFilters}
           />
+
+          {/* Quick Capture Input */}
+          <div className="mb-3">
+            <input
+              ref={captureRef}
+              type="text"
+              placeholder="Add a task... (press Enter to create)"
+              value={captureValue}
+              onChange={(e) => setCaptureValue(e.target.value)}
+              onKeyDown={handleQuickCapture}
+              disabled={captureSubmitting}
+              className="w-full h-8 rounded-md border border-border bg-secondary px-2.5 text-[13px] text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-50"
+            />
+          </div>
+
           <TaskTable
             tasks={displayed}
             onMarkDone={handleMarkDone}
@@ -196,6 +384,8 @@ export function TasksPanel({
             sortCol={sortCol}
             sortDir={sortDir}
             onSort={handleSort}
+            selectedIndex={selectedIndex}
+            onSelect={setSelectedIndex}
           />
           {hasMore && (
             <button
@@ -226,7 +416,50 @@ export function TasksPanel({
               clients={clients}
             />
           )}
-        </>
+
+          {/* Success Toast */}
+          <div
+            className={cn(
+              "absolute bottom-0 right-0 z-50 px-3 py-1.5 rounded-md bg-emerald/90 text-white text-xs font-medium pointer-events-none transition-opacity duration-300",
+              showToast ? "opacity-100" : "opacity-0",
+            )}
+          >
+            Task created
+          </div>
+
+          {/* Keyboard Shortcuts Help Overlay */}
+          {showHelp && (
+            <div className="fixed bottom-4 right-4 z-50 rounded-xl border border-border bg-card shadow-xl p-4 min-w-[220px]">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-semibold">Keyboard shortcuts</span>
+                <button
+                  onClick={() => setShowHelp(false)}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  aria-label="Close shortcuts help"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <table className="w-full text-[11px] font-mono">
+                <tbody>
+                  {[
+                    ["j / k", "Navigate tasks"],
+                    ["Enter", "Open task detail"],
+                    ["d", "Mark as done"],
+                    ["n", "New task (capture)"],
+                    ["Esc", "Close modal"],
+                    ["?", "This help"],
+                  ].map(([key, desc]) => (
+                    <tr key={key}>
+                      <td className="pr-3 py-0.5 text-primary font-semibold">{key}</td>
+                      <td className="py-0.5 text-muted-foreground">{desc}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       )}
     </PanelShell>
   );
@@ -332,6 +565,8 @@ interface TaskTableProps {
   sortCol: SortColumn;
   sortDir: SortDir;
   onSort: (col: SortColumn) => void;
+  selectedIndex: number;
+  onSelect: (index: number) => void;
 }
 
 function SortHeader({
@@ -379,6 +614,8 @@ function TaskTable({
   sortCol,
   sortDir,
   onSort,
+  selectedIndex,
+  onSelect,
 }: TaskTableProps) {
   return (
     <div className="overflow-x-auto -mx-4">
@@ -395,93 +632,102 @@ function TaskTable({
           </tr>
         </thead>
         <tbody>
-          {tasks.map((task) => (
-            <tr
-              key={task.id}
-              className="border-b border-border/50 last:border-0 hover:bg-accent/30 transition-colors cursor-pointer group"
-              onClick={() => onRowClick(task)}
-            >
-              <td className="py-2 pl-4 pr-3">
-                <button
-                  aria-label={
-                    task.status === "done" ? "Mark as to do" : "Mark as done"
-                  }
-                  className={cn(
-                    "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
-                    task.status === "done"
-                      ? "bg-emerald border-emerald text-primary-foreground"
-                      : "border-white/40 bg-white/8 hover:border-white/70 text-transparent hover:text-white/60",
-                  )}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMarkDone(task);
-                  }}
-                >
-                  <Check className="w-3 h-3" />
-                </button>
-              </td>
-              <td
+          {tasks.map((task, index) => {
+            const isSelected = index === selectedIndex;
+            return (
+              <tr
+                key={task.id}
                 className={cn(
-                  "py-2 pr-3 font-medium",
-                  task.status === "done"
-                    ? "text-muted-foreground line-through"
-                    : "text-foreground",
+                  "border-b border-border/50 last:border-0 hover:bg-accent/30 transition-colors cursor-pointer group",
+                  isSelected && "border-l-2 border-primary bg-accent/20",
                 )}
+                onClick={() => {
+                  onSelect(index);
+                  onRowClick(task);
+                }}
               >
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  {task.title}
-                  {task.recurrence && task.recurrence !== "none" && (
-                    <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
-                      <RefreshCw className="w-2.5 h-2.5" />
-                      {RECURRENCE_LABELS[task.recurrence]}
-                    </span>
+                <td className={cn("py-2 pr-3", isSelected ? "pl-2" : "pl-4")}>
+                  <button
+                    aria-label={
+                      task.status === "done" ? "Mark as to do" : "Mark as done"
+                    }
+                    className={cn(
+                      "w-5 h-5 rounded-md border-2 flex items-center justify-center transition-colors shrink-0",
+                      task.status === "done"
+                        ? "bg-emerald border-emerald text-primary-foreground"
+                        : "border-white/40 bg-white/8 hover:border-white/70 text-transparent hover:text-white/60",
+                    )}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onMarkDone(task);
+                    }}
+                  >
+                    <Check className="w-3 h-3" />
+                  </button>
+                </td>
+                <td
+                  className={cn(
+                    "py-2 pr-3 font-medium",
+                    task.status === "done"
+                      ? "text-muted-foreground line-through"
+                      : "text-foreground",
                   )}
-                </span>
-              </td>
-              <td className="py-2 pr-3 text-muted-foreground">
-                {task.client ?? "\u2014"}
-              </td>
-              <td className="py-2 pr-3">
-                {task.priority ? (
-                  <span className="inline-flex items-center gap-1.5">
+                >
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    {task.title}
+                    {task.recurrence && task.recurrence !== "none" && (
+                      <span className="inline-flex items-center gap-0.5 text-[10px] font-mono px-1 py-0.5 rounded bg-primary/10 text-primary shrink-0 no-underline">
+                        <RefreshCw className="w-2.5 h-2.5" />
+                        {RECURRENCE_LABELS[task.recurrence]}
+                      </span>
+                    )}
+                  </span>
+                </td>
+                <td className="py-2 pr-3 text-muted-foreground">
+                  {task.client ?? "\u2014"}
+                </td>
+                <td className="py-2 pr-3">
+                  {task.priority ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "w-1.5 h-1.5 rounded-full",
+                          PRIORITY_DOT[task.priority],
+                        )}
+                      />
+                      <span className="capitalize">{task.priority}</span>
+                    </span>
+                  ) : (
+                    "\u2014"
+                  )}
+                </td>
+                <td className="py-2 pr-3">
+                  {task.status ? (
                     <span
                       className={cn(
-                        "w-1.5 h-1.5 rounded-full",
-                        PRIORITY_DOT[task.priority],
+                        "font-mono text-[11px]",
+                        STATUS_COLORS[task.status],
                       )}
-                    />
-                    <span className="capitalize">{task.priority}</span>
-                  </span>
-                ) : (
-                  "\u2014"
-                )}
-              </td>
-              <td className="py-2 pr-3">
-                {task.status ? (
-                  <span
-                    className={cn(
-                      "font-mono text-[11px]",
-                      STATUS_COLORS[task.status],
-                    )}
-                  >
-                    {STATUS_LABELS[task.status] ?? task.status}
-                  </span>
-                ) : (
-                  "\u2014"
-                )}
-              </td>
-              <td className="py-2 pr-3 font-mono">
-                {(() => {
-                  const status = getDueDateStatus(task.dueDate);
-                  const cls = status === 'overdue' ? 'text-coral' : status === 'today' ? 'text-amber' : 'text-muted-foreground';
-                  return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
-                })()}
-              </td>
-              <td className="py-2 pr-4">
-                <SourceIcon source={task.source} />
-              </td>
-            </tr>
-          ))}
+                    >
+                      {STATUS_LABELS[task.status] ?? task.status}
+                    </span>
+                  ) : (
+                    "\u2014"
+                  )}
+                </td>
+                <td className="py-2 pr-3 font-mono">
+                  {(() => {
+                    const status = getDueDateStatus(task.dueDate);
+                    const cls = status === 'overdue' ? 'text-coral' : status === 'today' ? 'text-amber' : 'text-muted-foreground';
+                    return <span className={cls}>{formatDueDate(task.dueDate)}</span>;
+                  })()}
+                </td>
+                <td className="py-2 pr-4">
+                  <SourceIcon source={task.source} />
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
