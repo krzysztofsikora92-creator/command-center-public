@@ -53,6 +53,12 @@ const views = [
     view: "today",
     icon: CalendarClock,
   },
+  {
+    label: "Weekly Review",
+    href: "/dashboard/weekly-review",
+    view: "weekly-review",
+    icon: CalendarDays,
+  },
 ] as const;
 
 const panels = [
@@ -101,7 +107,10 @@ export function DashboardSidebar({ lastRefresh }: DashboardSidebarProps) {
 
       <nav className="flex flex-col gap-0.5 px-3">
         {views.map(({ label, href, view, icon: Icon }) => {
-          const isActive = currentView === (view ?? null);
+          const isActive =
+            view === "weekly-review"
+              ? pathname === "/dashboard/weekly-review"
+              : currentView === (view ?? null) && pathname === "/dashboard";
           return (
             <Link
               key={label}
