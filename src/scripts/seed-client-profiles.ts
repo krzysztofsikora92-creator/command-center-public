@@ -4,34 +4,27 @@ import path from "path";
 const dbPath = path.join(process.cwd(), "command-center.db");
 const db = new Database(dbPath);
 
+// ── Replace with your own clients and contacts ──
 const profiles = [
   {
-    id: "Innocap",
+    id: "Client A",
     key_contacts: JSON.stringify([
-      { name: "Kelly", role: "Marketing Manager" },
-      { name: "François", role: "Head of Products" },
-      { name: "Josh", role: "Recruiter" },
-      { name: "Zoe", role: "Marketing" },
-      { name: "Katharina", role: "Operations" },
-      { name: "Danielle", role: "Marketing" },
-      { name: "Orla", role: "Project Manager" },
-      { name: "Pierre", role: "Executive" },
+      { name: "Sarah", role: "Marketing Manager" },
+      { name: "James", role: "Head of Products" },
+      { name: "David", role: "Recruiter" },
     ]),
-    current_focus:
-      "LinkedIn content creation, Hedgeweek Awards preparation, recruitment campaigns, EVP materials",
+    current_focus: "Q2 content strategy, recruitment campaigns, brand refresh",
     notes: null,
     updated_at: new Date().toISOString(),
   },
   {
-    id: "Tech To The Rescue",
+    id: "Client B",
     key_contacts: JSON.stringify([
-      { name: "Jacek", role: "CEO" },
-      { name: "Ciro", role: "Team" },
-      { name: "Ana", role: "Team" },
-      { name: "Carol", role: "Team" },
+      { name: "Emma", role: "CEO" },
+      { name: "Tom", role: "Operations" },
+      { name: "Lisa", role: "Communications" },
     ]),
-    current_focus:
-      "Pledge 1% partnership workshops, newsletter content, webinar campaigns",
+    current_focus: "Partnership workshops, newsletter content, webinar campaigns",
     notes: null,
     updated_at: new Date().toISOString(),
   },

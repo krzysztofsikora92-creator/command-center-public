@@ -81,7 +81,8 @@ function sortTasks(
 // ── Client inference ──
 
 const CLIENT_KEYWORDS: Record<string, string[]> = {
-  'Innocap': ['innocap', 'kelly', 'françois', 'josh', 'zoe', 'katharina', 'danielle', 'orla', 'pierre'],
+  // Add your own client keyword lists here for quick-capture client inference
+  // 'Client A': ['clienta', 'sarah', 'james'],
   'Tech To The Rescue': ['tttr', 'tech to the rescue', 'ana', 'carol', 'angie'],
 };
 

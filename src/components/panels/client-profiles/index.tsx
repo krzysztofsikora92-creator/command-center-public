@@ -165,7 +165,7 @@ function ClientProfileCard({ profile }: ClientProfileCardProps) {
               className="mt-1 w-full min-h-[80px] rounded-md border border-border bg-secondary px-3 py-2 text-[13px] font-mono resize-none placeholder:text-muted-foreground/60"
               value={editContacts}
               onChange={(e) => setEditContacts(e.target.value)}
-              placeholder={"Kelly, Marketing Manager\nJosh, Recruiter"}
+              placeholder={"Sarah, Marketing Manager\nJames, Recruiter"}
             />
           </div>
           <div>

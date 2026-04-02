@@ -65,7 +65,13 @@ function saveMeeting(
     .run();
 }
 
-const MY_NAMES = ["krzysztof", "krzysztof sikora"];
+const MY_NAMES = (process.env.USER_NAME ?? "Alex")
+  .toLowerCase()
+  .split(/\s+/)
+  .reduce<string[]>((acc, _, i, parts) => {
+    acc.push(parts.slice(0, i + 1).join(" "));
+    return acc;
+  }, []);
 
 function saveTasks(
   db: ReturnType<typeof drizzle>,

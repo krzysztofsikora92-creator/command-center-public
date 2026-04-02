@@ -104,8 +104,8 @@ export const emailMetadata = sqliteTable("email_metadata", {
 });
 
 export const clientProfiles = sqliteTable("client_profiles", {
-  id: text("id").primaryKey(), // client name, e.g. "Innocap"
-  keyContacts: text("key_contacts"), // JSON array: [{"name":"Kelly","role":"Marketing Manager"},...]
+  id: text("id").primaryKey(), // client name, e.g. "Acme Corp"
+  keyContacts: text("key_contacts"), // JSON array: [{"name":"Sarah","role":"Marketing Manager"},...]
   currentFocus: text("current_focus"),
   notes: text("notes"),
   updatedAt: text("updated_at"),

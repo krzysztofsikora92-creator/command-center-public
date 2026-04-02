@@ -15,24 +15,24 @@ function mockAnthropic(responseText: string): Anthropic {
 
 const VALID_RESPONSE = JSON.stringify({
   summary:
-    "Kelly led the weekly sync. Krzysztof finished the API integration. Three action items were assigned with deadlines this week.",
+    "Sarah led the weekly sync. Alex finished the API integration. Three action items were assigned with deadlines this week.",
   tasks: [
     {
       title: "Review the marketplace PR",
-      description: "Orla asked Krzysztof to review the PR by Wednesday.",
-      client: "Tech To The Rescue",
+      description: "Emma asked Alex to review the PR by Wednesday.",
+      client: "Client A",
       priority: "high",
       due_date: "2026-03-26",
-      owner: "Krzysztof",
+      owner: "Alex",
     },
     {
-      title: "Update TTTR blog post draft",
+      title: "Update Client A blog post draft",
       description:
-        "Kelly asked Krzysztof to update the blog post draft by Friday.",
-      client: "Tech To The Rescue",
+        "Sarah asked Alex to update the blog post draft by Friday.",
+      client: "Client A",
       priority: "medium",
       due_date: "2026-03-28",
-      owner: "Krzysztof",
+      owner: "Alex",
     },
   ],
 });
@@ -41,11 +41,11 @@ describe("extractFromTranscript", () => {
   it("extracts summary and tasks from valid JSON response", async () => {
     const client = mockAnthropic(VALID_RESPONSE);
     const result = await extractFromTranscript(client, tttrSync);
-    expect(result.summary).toContain("Kelly led the weekly sync");
+    expect(result.summary).toContain("Sarah led the weekly sync");
     expect(result.tasks).toHaveLength(2);
     expect(result.tasks[0].title).toBe("Review the marketplace PR");
-    expect(result.tasks[0].client).toBe("Tech To The Rescue");
-    expect(result.tasks[1].owner).toBe("Krzysztof");
+    expect(result.tasks[0].client).toBe("Client A");
+    expect(result.tasks[1].owner).toBe("Alex");
   });
 
   it("handles markdown-wrapped JSON response", async () => {
@@ -53,7 +53,7 @@ describe("extractFromTranscript", () => {
       "Here is the analysis:\n```json\n" + VALID_RESPONSE + "\n```";
     const client = mockAnthropic(wrapped);
     const result = await extractFromTranscript(client, tttrSync);
-    expect(result.summary).toContain("Kelly led the weekly sync");
+    expect(result.summary).toContain("Sarah led the weekly sync");
     expect(result.tasks).toHaveLength(2);
   });
 
@@ -118,7 +118,7 @@ describe("buildUserMessage", () => {
   it("replaces <br> tags with newlines", () => {
     const msg = buildUserMessage(tttrSync);
     expect(msg).not.toContain("<br>");
-    expect(msg).toContain("Kelly: Good morning");
+    expect(msg).toContain("Sarah: Good morning");
   });
 
   it("truncates transcript to 8000 characters", () => {
@@ -132,9 +132,9 @@ describe("buildUserMessage", () => {
 
   it("includes meeting metadata", () => {
     const msg = buildUserMessage(innocapReview);
-    expect(msg).toContain("Innocap Newsletter Review");
+    expect(msg).toContain("Client B Newsletter Review");
     expect(msg).toContain("2026-03-25");
-    expect(msg).toContain("Kelly, Krzysztof, Katharina");
+    expect(msg).toContain("Sarah, Alex, Emma");
   });
 
   it("includes Tactiq action items when present", () => {

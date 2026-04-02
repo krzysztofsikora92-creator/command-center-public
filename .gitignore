@@ -48,3 +48,7 @@ command-center.db-wal
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Claude Code internals
+.claude/
+llm:/

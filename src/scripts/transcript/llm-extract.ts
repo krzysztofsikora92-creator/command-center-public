@@ -5,11 +5,14 @@ import type {
   ExtractedTask,
 } from "./types";
 
-const SYSTEM_PROMPT = `You are a meeting analyst. You analyze meeting transcripts and extract actionable tasks and a meeting summary. The user of this system is Krzysztof Sikora.
+// ── Customise USER_NAME and CLIENT MAPPING RULES for your own setup ──
+const USER_NAME = process.env.USER_NAME ?? "Alex";
+
+const SYSTEM_PROMPT = `You are a meeting analyst. You analyze meeting transcripts and extract actionable tasks and a meeting summary. The user of this system is ${USER_NAME}.
 
 Return a JSON object with two fields:
 
-"summary": string (3 to 4 sentence summary of the meeting. Lead with the most important outcome, not "the team discussed..." Name specific people: "Orla confirmed..." or "Pierre flagged...")
+"summary": string (3 to 4 sentence summary of the meeting. Lead with the most important outcome, not "the team discussed..." Name specific people.)
 
 "tasks": array of objects, each with:
 - title: string (concise action item, max 100 characters, starts with a verb)
@@ -33,18 +36,15 @@ The transcript format is "HH:MM Speaker: dialogue". Use the speaker labels to de
 - If Speaker A says "Can you do X?" or "[Name], please do X" or "[Name] will handle X", the owner is the person being asked/named, NOT the speaker.
 - If Speaker A says "We need to do X" with no specific person named, set owner to null.
 - Pay close attention to pronouns: "I" = the speaker, "you" = the person being spoken to, "she/he" = third party.
-- Example: If Orla says "I'll introduce Katharina to the translator", owner is "Orla", NOT Krzysztof.
-- Example: If Kelly says "Can you set up the template?", owner is whoever Kelly is addressing (from context).
 - When in doubt about who "you" refers to, look at who else is in the conversation and the topic context.
 
-CLIENT MAPPING RULES:
-Innocap context: Financial services company, Dedicated Managed Account Platform. Key people include Orla Kelly (Marketing), Katharina Gerberding (Marketing), Kelly McGowan, Pierre (web dev), Josh/Joshua Kestler, Ben Yaffee, François Rivard, Hugues Bessette, Afroditi, Julie, Brittany, Laurence. Topics include HubSpot, newsletters, Platform Highlights, website redesign, recruitment ads, LinkedIn content, NPS survey, EVP campaign.
-
-Tech To The Rescue (TTTR) context: AI enablement ecosystem for social impact. Key people include Ana Camerano, Carol Sanchez, Angelika Nocoń, Mara Puacz, Magdalena Wasilewska, Jean Ekwa, Gosia Nowak, Jacek Siadkowski. Topics include AI Impact Lab, Scaling Program, SIO engagement, marketplace, Hugging Face partnership.
+CLIENT MAPPING RULES — replace with your own clients:
+Example client 1 context: Describe your client, their industry, key contacts, and relevant topics/keywords.
+Example client 2 context: Describe your second client similarly.
 
 Apply in this order:
-1. If participants or transcript mentions anyone from the Innocap team listed above, or topics like HubSpot/newsletters/DMA/managed accounts/recruitment ads, set client to "Innocap"
-2. If participants or transcript mentions anyone from the TTTR team listed above, or topics like AI Impact Lab/SIO/Scaling Program/marketplace, set client to "Tech To The Rescue"
+1. If participants or transcript mentions anyone from client 1's team, or their key topics, set client to "Client 1 Name"
+2. If participants or transcript mentions anyone from client 2's team, or their key topics, set client to "Client 2 Name"
 3. If the client can be inferred from other context, set it accordingly
 4. If no client can be determined, set client to null
 
@@ -53,7 +53,7 @@ TASK EXTRACTION RULES:
 - Extract only tasks with clear ownership or implied ownership. Skip vague group intentions.
 - NEVER extract tasks whose sole purpose is to attend, join, or show up to a meeting or event. Only extract tasks requiring actual work output.
 - If Tactiq already extracted action items, use them as a starting point but also scan the full transcript for items Tactiq may have missed.
-- Write titles as imperative actions: "Send revised proposal to Pierre" not "Proposal needs revision."
+- Write titles as imperative actions: "Send revised proposal to client" not "Proposal needs revision."
 - The description field should provide enough context for someone to understand the task without reading the transcript. Include what needs to be done, who it involves, and any relevant deadlines or dependencies mentioned.
 - If no actionable items exist, return an empty tasks array.`;
 
